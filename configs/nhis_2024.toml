@@ -13,8 +13,8 @@ random_seed = 42
 [ingestion]
 dataset_id = "nhis_2024"
 base_component = "adult"
-output_dir = "../data/harmonized"
-report_dir = "../outputs/ingestion"
+"output_dir" = "../data/verification/nhis_final_a/ingested"
+"report_dir" = "../data/verification/nhis_final_a/reports/ingestion"
 inventory_path = "../docs/inventories/nhis_2024.json"
 collision_policy = "error"
 
@@ -27,11 +27,11 @@ url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHIS/2024/adult24
 documentation_url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2024/adult-summary.pdf"
 
 [harmonization]
-input_path = "../data/harmonized/nhis_2024.parquet"
-source_manifest = "../outputs/ingestion/nhis_2024/20261112T014033_4b746231/manifest.json"
-output_dir = "../data/standardized"
-report_dir = "../outputs/harmonization"
-dictionary_path = "../data/metadata/nhis_2024.json"
+"input_path" = "../data/verification/nhis_final_a/ingested/nhis_2024.parquet"
+"source_manifest" = "../data/verification/nhis_final_a/reports/ingestion/nhis_2024/20261112T074407_31a77f1d/manifest.json"
+"output_dir" = "../data/verification/nhis_final_a/standardized"
+"report_dir" = "../data/verification/nhis_final_a/reports/harmonization"
+"dictionary_path" = "../data/verification/nhis_final_a/metadata/dictionary.json"
 rules_path = "harmonization/nhis_2024.toml"
 
 [[harmonization.documents]]

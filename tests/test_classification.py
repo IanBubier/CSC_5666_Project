@@ -211,8 +211,15 @@ def test_no_identifier_external_frame(inputs):
 
 
 def test_artifact_guard(inputs):
+    inputs[2]['features']['reject_tiny_numeric'] = True
     inputs[0].loc[0,'measure'] = 5.397605346934028e-79
     with pytest.raises(TaskError,match='tiny source values'): build(inputs)
+
+
+def test_valid_tiny_measurement_preserved_by_default(inputs):
+    inputs[0].loc[0,'measure'] = 1e-75
+    task = build(inputs)
+    assert task.X.loc['external_v1:0000','measure'] == 1e-75
 
 
 def test_duplicate_predictors_reported_not_removed(inputs):

@@ -39,4 +39,6 @@ scaffolding, or placeholders.
   target/exclusion audits. Never overwrite an existing task bundle. Reuse source-group
   IDs for related tasks, and keep weights/design/identifiers outside X. Stage 4 must
   consume the classification interface and use training partitions for classifier-selection
-  meta-features. The NHANES zero-decoding issue remains unresolved; no silent repair.
+  meta-features. The audited reader corrects only byte-verified XPT numeric zeros;
+  never round arbitrary tiny values. Preserve legacy artifacts and regenerate into
+  separate directories. Our implementation responsibility ends at Stage 3.

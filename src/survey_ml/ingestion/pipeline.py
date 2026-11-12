@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import subprocess
 from uuid import uuid4
+import pandas as pd
 
 from survey_ml.ingestion.adapters import get_adapter
 from survey_ml.ingestion.errors import IngestionError
@@ -35,6 +36,8 @@ def run_ingestion(config, config_path, *, action="export", components=None, down
     settings = ingestion_settings(config, config_path)
     settings["release"] = config["survey"]["release"]
     source = config["survey"]["name"]
+    if source == "tabular_csv" and (download or refresh or action == "download"):
+        raise IngestionError("tabular_csv requires an existing local file; downloads are unsupported")
     adapter = get_adapter(source)
     selected = select_components(settings, components)
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "_" + uuid4().hex[:8]
@@ -90,6 +93,8 @@ def run_ingestion(config, config_path, *, action="export", components=None, down
                 provenance["documentation"] = {"url": component["documentation_url"], "status": "unavailable"}
                 manifest["warnings"].append(f"Documentation snapshot unavailable for {name}: {exc}")
             frame = load_table(path, component)
+            if "decoding" in frame.attrs:
+                provenance["decoding"] = frame.attrs.pop("decoding")
             provenance["validation"] = frame_report(frame, adapter.identifier)
             validate_frame(frame, adapter.identifier, unique=False)
             if adapter.identifier and frame[adapter.identifier].duplicated().any() and component["structure"] == "candidate" and name != settings["base_component"]:
@@ -97,18 +102,21 @@ def run_ingestion(config, config_path, *, action="export", components=None, down
                 continue
             validate_frame(frame, adapter.identifier)
             adapter.validate_table(name, frame, settings)
-            provenance["structure_evidence"] = "actual file inspection: unique nonmissing identifiers"
+            provenance["structure_evidence"] = ("actual file inspection: unique nonmissing identifiers" if adapter.identifier else
+                                                 "actual file inspection: row/schema validation; no identifier supplied")
             entry.update(inspection="actual file inspection", actual_bytes=provenance["actual_bytes"],
                          sha256=provenance["sha256"], inspected_rows=len(frame), inspected_columns=len(frame.columns),
                          expected_identifier=adapter.identifier, identifier_evidence="actual file inspection",
                          structure="respondent", structure_evidence=provenance["structure_evidence"],
-                         direct_merge=source == "nhanes", merge_note="Unique nonmissing keys verified for these bytes; revalidate on every run")
+                         direct_merge=source == "nhanes", merge_note=("Unique nonmissing keys verified for these bytes; revalidate on every run" if adapter.identifier else
+                                                                     "No joins permitted; observation identity uses source row position"))
             tables[name] = frame
             LOGGER.info("Validated %s: %s rows, %s columns", name, len(frame), len(frame.columns))
         if settings["base_component"] not in tables:
             raise IngestionError("Base component was excluded or unavailable")
         # Download/validate check individual tables without merging.
         if action in {"assemble", "export"}:
+            base = tables[settings["base_component"]].copy(deep=True)
             result = adapter.assemble(tables, settings)
             # Adapters cannot opt out of shared final validation or change the declared key.
             if result.identifier != adapter.identifier or result.dataset_id != settings["dataset_id"]:
@@ -116,9 +124,12 @@ def run_ingestion(config, config_path, *, action="export", components=None, down
             if set(result.column_sources) != set(result.frame.columns):
                 raise IngestionError("Adapter omitted column provenance")
             manifest["validation"] = validate_frame(result.frame, adapter.identifier)
-            base = tables[settings["base_component"]]
             if len(result.frame) != len(base) or (adapter.identifier and not result.frame[adapter.identifier].equals(base[adapter.identifier].reset_index(drop=True))):
                 raise IngestionError("Adapter changed base record count, ordering, or identifiers")
+            try:
+                pd.testing.assert_frame_equal(result.frame[list(base)], base.reset_index(drop=True), check_exact=True)
+            except (AssertionError, KeyError) as exc:
+                raise IngestionError("Adapter changed or removed base variables or values") from exc
             manifest["column_sources"] = result.column_sources
             manifest["operations"] = result.operations
             if action == "export":

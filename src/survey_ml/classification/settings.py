@@ -39,6 +39,8 @@ def validate_definition(config):
     if target.get("missing_policy") != "exclude" or target.get("unmapped_policy") != "error":
         raise TaskError("Explicit missing_policy=exclude and unmapped_policy=error are required")
     features = config["features"]
+    if type(features.get("reject_tiny_numeric", False)) is not bool:
+        raise TaskError("features.reject_tiny_numeric must be boolean; use only for a reviewed source-quality restriction")
     for field in ("dependencies",):
         if not isinstance(target.get(field, []), list) or any(not isinstance(v, str) for v in target.get(field, [])):
             raise TaskError(f"target.{field} must be a list of column names")

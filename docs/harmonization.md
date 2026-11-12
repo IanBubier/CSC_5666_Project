@@ -176,19 +176,21 @@ Even equal metadata is marked as requiring review: no pooling is performed, cros
 comparison is rejected, and release identity is mandatory for any future combining.
 No additional years/cycles were downloaded or processed.
 
-## Limitations before Stage 3
+## Current audit status and limitations
 
-See stage2_completion.md for exact coverage and unresolved-variable lists.
+The functional audit corrected canonical XPT zeros in Stage 1 by inspecting source
+bytes and regenerated separate outputs. Stage 2 does not perform heuristic zero
+repair. Historical Stage 2 artifacts remain unchanged; see verification_report.md
+for current paths and counts. NHIS AGEP_A and SLPHOURS_A now have documented discrete
+types, with top coding and survey rounding/floor conventions retained.
 
-The installed Pandas XPT decoder was observed to decode a synthetic zero as
-5.397605346934028e-79. Similar tiny values occur in existing NHANES Stage 1 columns.
-Stage 2 preserves them, flags affected columns, and does not silently infer that every
-such value is zero. A separately validated Stage 1 reader correction and explicit
-regeneration decision are required before analyses relying on zero-valued NHANES
-responses or weights. Raw XPT files remain unchanged.
+The variable_json provider supports reviewed non-CDC column definitions with label,
+description, eligibility and optional responses (code/label strings). Numeric types
+require explicit justified rules. JSON is data and is never executed. The provider
+uses the same provenance, missing-code, numeric-conversion and preservation checks.
 
-Other limitations include unknown semantics for mixed ranges/special codes, two
-NHIS definitions with blank source Universe Description fields, and incomplete multi-page PDF
-notes. Documentation coverage is not full scientific interpretation. Survey weights,
-subsamples, skip logic, and top coding still require study-specific review. None of
-these quality-control reports are the planned dataset meta-features.
+Unknown semantics remain for 33 NHANES and 89 NHIS variables outside the initial
+predictor sets. Two NHIS definitions lack source Universe Description text. Some
+multi-page PDF notes remain incomplete. Documentation coverage measures extraction,
+not full scientific interpretation. Survey weights, subsamples, skip logic and top
+coding still require study-specific review. These QC reports are not meta-features.

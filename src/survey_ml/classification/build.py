@@ -110,7 +110,7 @@ def build_task(frame, dictionary, config, *, reasons=None, original_target=None,
         if candidate.equals(target_keys.loc[X.index]) or candidate.equals(keys(y)):
             raise TaskError(f"Predictor {c} exactly restates the target; exclude it explicitly")
     for c in X:
-        if pd.api.types.is_numeric_dtype(X[c]):
+        if config["features"].get("reject_tiny_numeric", False) and pd.api.types.is_numeric_dtype(X[c]):
             if X[c].abs().between(0, 1e-70, inclusive="neither").any():
                 raise TaskError(f"Predictor {c} contains unresolved tiny source values; review upstream decoder")
     observations = frame.loc[X.index, [c for c in frame if c in blocked]].copy()

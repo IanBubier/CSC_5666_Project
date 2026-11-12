@@ -3,7 +3,7 @@
 [task]
 "dataset_id" = "nhis_2024_diabetes"
 "version" = "1"
-"output_dir" = "../../data/classification"
+"output_dir" = "../../data/verification/nhis_final_a/classification"
 "population" = "Sample adults 18+ (HHSTAT_A=1), 2024 Sample Adult records; DIBEV_A yes/no only"
 "relationship" = "Tasks sharing this source_group_id may reuse respondents and must be grouped in future meta-evaluation. Surveys are not pooled."
 "survey_design" = "Unweighted exploratory sample classification; not population inference. WTFA_A/PSTRAT/PPSU retained unchanged outside X. HHX identifies households; one selected sample adult per household in this file. Weights remain original strings."
@@ -13,11 +13,11 @@
 "release" = "2024"
 "source_group_id" = "nhis_2024"
 "identifier" = "HHX"
-"input_path" = "../../data/standardized/nhis_2024.parquet"
-"original_path" = "../../data/harmonized/nhis_2024.parquet"
-"missingness_path" = "../../data/standardized/nhis_2024.missingness.parquet"
-"dictionary_path" = "../../outputs/harmonization/nhis_2024/20261112T063953_525b471c/dictionary.json"
-"manifest_path" = "../../outputs/harmonization/nhis_2024/20261112T063953_525b471c/manifest.json"
+"input_path" = "../../data/verification/nhis_final_a/standardized/nhis_2024.parquet"
+"original_path" = "../../data/verification/nhis_final_a/ingested/nhis_2024.parquet"
+"missingness_path" = "../../data/verification/nhis_final_a/standardized/nhis_2024.missingness.parquet"
+"dictionary_path" = "../../data/verification/nhis_final_a/reports/harmonization/nhis_2024/20261112T074426_0639d9ca/dictionary.json"
+"manifest_path" = "../../data/verification/nhis_final_a/reports/harmonization/nhis_2024/20261112T074426_0639d9ca/manifest.json"
 
 [target]
 "variable" = "DIBEV_A"

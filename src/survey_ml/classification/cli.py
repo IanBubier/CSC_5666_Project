@@ -5,7 +5,7 @@ from pathlib import Path
 from survey_ml.classification.build import summarize
 from survey_ml.classification.pipeline import construct, write_inventory
 from survey_ml.classification.settings import list_definitions, load_definition
-from survey_ml.classification.storage import load_task
+from survey_ml.classification.storage import load_task, list_tasks
 from survey_ml.classification.model import TaskError
 
 COMMANDS = {"list-tasks", "validate-task", "build-task", "build-tasks", "task-summary", "validate-task-data", "inspect-task", "task-inventory"}
@@ -27,7 +27,7 @@ def add_commands(commands):
 
 def execute(args):
     if args.command == "list-tasks":
-        result = [{"dataset_id": c["task"]["dataset_id"], "config": str(p)} for p, c, _ in list_definitions(args.config_dir)]
+        result = list_tasks(args.config_dir)
     elif args.command == "validate-task":
         config, _ = load_definition(args.config)
         result = {"valid_definition": config["task"]["dataset_id"], "input_data_checked": False}

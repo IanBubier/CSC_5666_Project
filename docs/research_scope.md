@@ -29,11 +29,10 @@ and distinguish exploratory associations from external validation. Definitions o
 entropy, mutual information, discretization, equivalent variables, and noiseâ€“signal
 ratio remain future decisions.
 
-Stage 2 now adds source-specific documentation extraction and generic conservative
-standardization in separate outputs. It retains all respondents/variables and keeps
-uncertain meanings explicit. Stage 3 must address the limitations documented in
-harmonization.md, including the observed XPT zero-decoding artifact, before analytic
-use. Stage 3 now constructs two reported diabetes-history tasks using reliable
-selected inputs, excluding affected predictors and verifying adult ages without
-repairing source values. See classification.md for restrictions and unresolved
-survey/temporal interpretation. Stages 4 and later remain unimplemented.
+Stages 2 and 3 now provide conservative standardization and two reported
+diabetes-history classification tasks. The functional audit verified byte-level
+XPT zero correction in regenerated outputs and reviewed the NHIS age/sleep types.
+Legacy artifacts remain unchanged. A minimal local CSV adapter and documented
+single-command workflow demonstrate source independence. Scientific restrictions
+and provenance are described in verification_report.md. Our implementation scope
+ends at Stage 3; all meta-features and modeling belong to downstream teammates.

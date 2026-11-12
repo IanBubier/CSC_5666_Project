@@ -48,8 +48,21 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("--mappings", type=Path, help="TOML file containing [[mappings]]")
     from survey_ml.classification.cli import COMMANDS, add_commands, execute
     add_commands(commands)
+    workflow = commands.add_parser("run-pipeline", help="Run Stages 1-3 from local sources into a fresh directory")
+    workflow.add_argument("--survey-config", type=Path, required=True)
+    workflow.add_argument("--task-config", type=Path, required=True)
+    workflow.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     logging.basicConfig(level=args.log_level, format="%(levelname)s %(name)s: %(message)s")
+    if args.command == "run-pipeline":
+        from survey_ml.workflow import run_pipeline
+        try:
+            _, path = run_pipeline(args.survey_config, args.task_config, args.output_dir)
+            print(f"Workflow verified: {path}")
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Workflow: %s", exc)
+            return 2
     if args.command in COMMANDS or (args.command == "run" and args.stage == "classification"):
         try:
             return execute(args)

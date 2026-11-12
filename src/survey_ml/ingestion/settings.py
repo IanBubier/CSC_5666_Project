@@ -54,6 +54,10 @@ def ingestion_settings(config, config_path):
         if component["structure"] not in ("respondent", "repeated", "candidate", "lookup"):
             raise ConfigurationError(f"Unsupported structure for {name}")
         for field in ("url", "documentation_url"):
+            if config["survey"]["name"] == "tabular_csv":
+                if field == "url" and component.get(field):
+                    raise ConfigurationError("tabular_csv is local-only; remote acquisition is unsupported")
+                continue
             if component.get(field) is not None:
                 try:
                     valid = official_url(component[field])

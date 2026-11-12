@@ -1,5 +1,10 @@
 # Stage 3: classification tasks and teammate interface
 
+The functional audit supersedes legacy output locations. Current bundles are under
+data/verification/nhanes_final_a/classification and data/verification/nhis_final_a/classification.
+Use list_tasks()/load_task_by_id() to resolve the reviewed task configs. See
+[the verification report](verification_report.md) for current validation evidence.
+
 Stage 3 creates separate, auditable tasks from the validated Stage 2 tables. It
 does not fit preprocessing, calculate research meta-features, or train classifiers.
 The current tasks classify **reported diagnosis history at the survey interview**,
@@ -74,21 +79,18 @@ prospective prediction without a separate temporal and availability review.
 Undocumented indirect leakage cannot be ruled out automatically. Survey subsampling,
 nonresponse and questionnaire skips still affect missingness.
 
-The Stage 1 NHANES zero-decoding issue remains unresolved. No original or derived
-Stage 1/2 table is repaired here. Affected non-age predictors are excluded, and a
-generic guard rejects tiny nonzero numeric values below 1e-70 in selected predictors.
-RIDAGEYR is retained only after the age >=20 restriction: affected infant-age values
-are below that threshold, and retained ages contain no such artifacts. Protected
-weights are retained unchanged, including their known issues. This guard is not a
-general-purpose zero repair and should not be used as one.
+The audited Stage 1 reader now verifies canonical numeric zero bytes rather than
+rounding tiny values. Newly regenerated tables contain corrected zeros; historical
+artifacts remain unchanged. Initial predictor exclusions are retained as an explicitly
+historical selection decision, not evidence that the corrected source is still broken.
+An optional features.reject_tiny_numeric restriction is available for reviewed
+source-quality policies; the default preserves legitimate small measurements.
 
-NHIS AGEP_A and SLPHOURS_A retain Stage 2 semantic type `unknown` and their original
-standardized representation; no numeric interpretation is silently imposed.
-AGEP_A is top-coded at 85; NHANES RIDAGEYR is top-coded at 80. Review these and
-mixed/special codes before numeric Stage 4 calculations. Some NHIS recodes (including
-family-income categories) incorporate CDC's upstream processing/imputation; Stage 3
-does not undo it or perform new imputation. Categorical labels remain metadata;
-categorical values retain Stage 2 codes and category dtype.
+NHIS AGEP_A and SLPHOURS_A are now reviewed discrete fields. Age retains the 85+ top
+code; sleep retains survey rounding and the code 1 for less than one hour. NHANES
+age remains top-coded at 80. Original source codes remain available in Stage 1.
+Some NHIS recodes incorporate CDC's upstream processing/imputation; no additional
+imputation is done here. Categorical values retain Stage 2 codes and dtypes.
 
 ## Partitions and relationships
 
@@ -157,9 +159,9 @@ counts/proportions, predictor missingness, semantic-type counts and split sizes.
 These are descriptive QC summaries, not the Stage 4 extraction engine.
 
 ```python
-from survey_ml.classification import load_task
+from survey_ml.classification import load_task_by_id
 
-task = load_task("data/classification/nhanes_2017_2018_diabetes")
+task = load_task_by_id("nhanes_2017_2018_diabetes")
 X, y = task.X, task.y
 feature_types, metadata = task.feature_types, task.metadata
 groups, splits = task.groups, task.splits
@@ -185,10 +187,10 @@ Run these from the project root in PowerShell (the editable install is unchanged
 .\.venv\Scripts\survey-ml.exe build-task --config configs/classification/nhanes_2017_2018_diabetes.toml
 # Equivalent single-task command: run classification --config <task.toml>
 .\.venv\Scripts\survey-ml.exe build-tasks --config-dir configs/classification
-.\.venv\Scripts\survey-ml.exe task-summary --task-dir data/classification/nhanes_2017_2018_diabetes
-.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/classification/nhis_2024_diabetes
-.\.venv\Scripts\survey-ml.exe inspect-task --task-dir data/classification/nhis_2024_diabetes
-.\.venv\Scripts\survey-ml.exe task-inventory --task-dir data/classification/nhanes_2017_2018_diabetes --task-dir data/classification/nhis_2024_diabetes --output outputs/task_inventory.json
+.\.venv\Scripts\survey-ml.exe task-summary --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes
+.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes
+.\.venv\Scripts\survey-ml.exe inspect-task --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes
+.\.venv\Scripts\survey-ml.exe task-inventory --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes --output outputs/task_inventory.json
 .\.venv\Scripts\python.exe examples/inspect_classification.py
 .\.venv\Scripts\python.exe -m pytest --run-integration
 ```
@@ -221,8 +223,9 @@ factory and explicitly extend configuration validation/documentation handling fo
 that source. Pass its documented standardized DataFrame and dictionary to
 `build_task(frame, dictionary, definition, reasons=..., provenance=...)`; neither
 survey variables, weights nor multiple components are required. File construction
-uses the existing Stage 2 manifest schema. No new external adapter or source-specific
-target rule has been added during this stage.
+uses the existing Stage 2 manifest schema. The audit added a minimal local tabular_csv adapter and variable_json documentation
+provider to demonstrate this path through the public CLI; no repository-specific
+adapter, plugin framework or additional target rule was added.
 
 ## Candidate tasks left pending
 

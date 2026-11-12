@@ -13,8 +13,8 @@ random_seed = 42
 [ingestion]
 dataset_id = "nhanes_2017_2018"
 base_component = "DEMO_J"
-output_dir = "../data/harmonized"
-report_dir = "../outputs/ingestion"
+"output_dir" = "../data/verification/nhanes_final_a/ingested"
+"report_dir" = "../data/verification/nhanes_final_a/reports/ingestion"
 inventory_path = "../docs/inventories/nhanes_2017_2018.json"
 collision_policy = "error"
 
@@ -83,11 +83,11 @@ url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.xpt"
 documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.htm"
 
 [harmonization]
-input_path = "../data/harmonized/nhanes_2017_2018.parquet"
-source_manifest = "../outputs/ingestion/nhanes_2017_2018/20261112T014031_bd7fef67/manifest.json"
-output_dir = "../data/standardized"
-report_dir = "../outputs/harmonization"
-dictionary_path = "../data/metadata/nhanes_2017_2018.json"
+"input_path" = "../data/verification/nhanes_final_a/ingested/nhanes_2017_2018.parquet"
+"source_manifest" = "../data/verification/nhanes_final_a/reports/ingestion/nhanes_2017_2018/20261112T075706_a47c75c0/manifest.json"
+"output_dir" = "../data/verification/nhanes_final_a/standardized"
+"report_dir" = "../data/verification/nhanes_final_a/reports/harmonization"
+"dictionary_path" = "../data/verification/nhanes_final_a/metadata/dictionary.json"
 rules_path = "harmonization/nhanes_2017_2018.toml"
 
 [[harmonization.documents]]

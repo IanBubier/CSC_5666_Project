@@ -1,186 +1,144 @@
-# Survey ML research project
+# Survey ML research pipeline
 
-Python 3.11+ project investigating dataset meta-features and classifier selection.
-Stage 1 implements ingestion, within-source assembly, validation, and Parquet
-storage for NHANES 2017â€“2018 and NHIS 2024. The surveys remain independent.
-Stages 2 and 3 now provide conservative standardization and two audited
-diabetes-history classification tasks. No new imputation, meta-feature extraction,
-or models are implemented. See [Stage 3 methodology](docs/classification.md) and
-[completion report](docs/stage3_completion.md).
+Python 3.11+ pipeline for graduate research on dataset characteristics and classifier
+selection. Our implementation responsibility ends at **Stage 3**: ingestion,
+documentation/harmonization, and reusable classification tasks. Meta-features,
+classifiers and meta-models belong to other team members and are not implemented.
 
-## Installation
+See the [functional verification report](docs/verification_report.md) for evidence,
+defects corrected, dataset inventory and remaining scientific limitations. Earlier
+stage completion reports are historical snapshots, not current output specifications.
+
+## Environment
 
 From the project root in PowerShell:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-On macOS/Linux use .venv/bin/python and .venv/bin/survey-ml. Activation is optional.
-Pandas, NumPy, SciPy, scikit-learn, and PyArrow are runtime dependencies; pytest is
-in the dev extra. Dependency bounds are not a lock. The validated Windows Python
-3.12.3 environment is recorded in [environment-stage1.txt](docs/environment-stage1.txt).
-Other Python/OS combinations have not been executed.
+Use `.venv/bin/python` and `.venv/bin/survey-ml` on macOS/Linux. Windows/Python
+3.12.3 is verified; other environments are not. The dev extra includes pytest and
+coverage. [The resolved environment](docs/environment-verification.txt) records the
+audited versions; dependency bounds are not a lock for future scientific runs.
 
-In PyCharm, open this directory, select .venv/Scripts/python.exe, and select pytest
-as test runner. A Python run configuration can use module survey_ml, parameters
-`run ingestion --config configs/nhis_2024.toml`, and the project root as working
-directory. The editable install avoids needing PYTHONPATH changes.
+In PyCharm open this directory, select `.venv/Scripts/python.exe`, use pytest as
+the test runner, and set the project root as the working directory. A run
+configuration may use module `survey_ml` with the same arguments shown below.
+The editable install permits imports without PYTHONPATH changes.
 
-## Run Stage 1
+## Inputs and the complete reproducible workflow
 
-```powershell
-.\.venv\Scripts\survey-ml.exe inspect-config --config configs/nhanes_2017_2018.toml
-.\.venv\Scripts\survey-ml.exe list-components --config configs/nhanes_2017_2018.toml
-.\.venv\Scripts\survey-ml.exe inventory --config configs/nhanes_2017_2018.toml
-.\.venv\Scripts\survey-ml.exe run ingestion --config configs/nhanes_2017_2018.toml --download
-.\.venv\Scripts\survey-ml.exe run ingestion --config configs/nhis_2024.toml --download
-.\.venv\Scripts\python.exe -m pytest --run-integration
-```
+Existing local inputs are eight NHANES 2017-2018 XPT components (DEMO, MCQ, DIQ,
+BMX, BPX, GHB, GLU, TCHOL; suffix `_J`) and the NHIS 2024 Sample Adult ZIP.
+Preserve them under the configured `data/raw` directories. Stage 2 also needs the
+eight cached NHANES HTML dictionaries, NHIS `Adult.sas`, and the full Sample Adult
+codebook PDF. Configured inventories and reviewed harmonization rules are versioned.
+No additional survey cycles are required. `download --config <survey.toml>` can
+retrieve the configured CDC components and their linked dictionaries; the full NHIS
+codebook/SAS documentation paths must also exist before harmonization.
 
-The full command validates source files, assembles records, checks the final table,
-exports Parquet, and writes a manifest. --download retrieves missing files and
-linked dictionaries from official HTTPS CDC URLs. Existing files are reused and
-validated. Without --download, only local files are used. Place original files
-under raw_dir using the configured filenames.
-
-Select components with repeated --component flags, e.g.
-`--component BMX_J --component GHB_J`. Demographics is always included as the base.
-The default NHANES selection is DEMO_J, MCQ_J, DIQ_J, BMX_J, BPX_J, GHB_J, GLU_J,
-and TCHOL_J. NHIS uses the official Sample Adult ZIP, preserved without extraction.
-
-All commands below accept --config:
-
-| Command | Behavior |
-|---|---|
-| validate-config | Validate TOML; no data/network access |
-| inspect-config | Show settings and resolved paths |
-| list-components | Show configured source files |
-| inventory | Print saved catalogue; --refresh retrieves current CDC listings |
-| download | Retrieve missing selected files and validate each; no joins |
-| validate-source | Validate local source files; no joins |
-| assemble | Validate and join in memory; reports only |
-| export | Assemble, validate, and export; equivalent to run ingestion |
-
-Data commands accept --component, --download, and --refresh. Refresh requires
-downloads (implicit for download). Changed source bytes are archived under
-raw_dir/versions/SHA256/filename and used in that invocation; originals are never
-overwritten. Ordinary later runs still use the original configured file. To adopt
-an archived version, use a reviewed config/raw_dir containing the intended inputs.
-
-Exit code 0 indicates success; 2 indicates a configuration/data error. Stages after classification
-remain unimplemented and return 2. --log-level DEBUG goes before the subcommand.
-Logs contain aggregate counts, not respondent records.
-
-## Outputs
-
-```text
-data/raw/nhanes_2017_2018/       # XPTs, provenance sidecars, dictionaries
-data/raw/nhis_2024/             # Sample Adult ZIP and dictionary
-data/harmonized/nhanes_2017_2018.parquet
-data/harmonized/nhis_2024.parquet
-outputs/ingestion/<dataset_id>/<run_id>/
-    manifest.json
-    inventory.json
-    excluded.json
-```
-
-These are **unharmonized source tables**; harmonized is the existing storage directory
-name. Each run has a distinct manifest. Parquet is atomically replaced only after a
-full write/read equality check. Repeated runs reuse raw files but deliberately repeat
-validation and assembly. Avoid simultaneous exports to one dataset_id/output path.
-
-Manifests record source/release, sizes, SHA-256, source/documentation URLs, retrieval
-times where known, download status, config, seed, Python/library versions, Git revision
-and dirty state, missingness per variable, join coverage, column provenance, warnings,
-exclusions, and failures. Local files have unknown acquisition times. Dictionaries
-are cached when downloading; unavailable snapshots are reported explicitly.
-
-Inspect counts and schema without printing respondent data:
+The following sequence executes raw files through all three stages. Choose absent
+output directories; existing destinations are intentionally rejected.
 
 ```powershell
-.\.venv\Scripts\python.exe -c "import pandas as pd; d = pd.read_parquet('data/harmonized/nhanes_2017_2018.parquet'); print(d.shape); print(d.dtypes)"
+.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhanes_2017_2018.toml --task-config configs/classification/nhanes_2017_2018_diabetes.toml --output-dir data/reproductions/nhanes_run1
+.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhis_2024.toml --task-config configs/classification/nhis_2024_diabetes.toml --output-dir data/reproductions/nhis_run1
 ```
 
-See [methodology](docs/ingestion.md), [completion report](docs/stage1_completion.md),
-[NHANES inventory](docs/inventories/nhanes_2017_2018.md), and
-[NHIS inventory](docs/inventories/nhis_2024.md). Machine-readable JSON and separate
-exclusion inventories accompany the catalogue reports.
+This command binds each stage to the manifest just produced, without manual
+DataFrame edits or choosing the newest manifest heuristically. Each destination has
+`ingested/`, `standardized/`, `classification/`, `metadata/`, `reports/`, generated
+`configs/`, and `workflow.json`. Repeat with new directories to verify reproducibility.
+Generated configs make the individual stage calls reviewable and repeatable.
 
-## Development
-
-The project lives directly in this directory with the established src/survey_ml
-layout. Ingestion is separated into settings, I/O, validation, adapters, contracts,
-inventory, and orchestration. Harmonization and classification are separate packages;
-later-stage package directories remain reserved. Paths
-resolve relative to TOML config files. Data, generated outputs, environments, and
-caches are ignored by Git; small inventories, docs, configs, code, and tests are tracked.
-
-Follow [AGENTS.md](AGENTS.md). Routine tests use synthetic fixtures and no network.
-Seven real-data tests are skipped by default; --run-integration checks local CDC files,
-exports, manifests, checksums and classification bundles. Activated-stage placeholder
-assertions were replaced with working positive/negative CLI checks; later stages remain tested.
-
-## Stage 2: variable documentation and standardized tables
-
-See [Stage 2 methodology](docs/harmonization.md) and the
-[completion report](docs/stage2_completion.md) for definitions, quality checks, and
-unresolved variables. HTML and PDF parsers require the updated editable install.
+Individual-stage commands remain available:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\survey-ml.exe validate-config --config configs/nhanes_2017_2018.toml
+.\.venv\Scripts\survey-ml.exe run ingestion --config configs/nhanes_2017_2018.toml
 .\.venv\Scripts\survey-ml.exe run harmonization --config configs/nhanes_2017_2018.toml
-.\.venv\Scripts\survey-ml.exe run harmonization --config configs/nhis_2024.toml
-.\.venv\Scripts\python.exe -m pytest --run-integration
+.\.venv\Scripts\survey-ml.exe validate-task --config configs/classification/nhanes_2017_2018_diabetes.toml
+# A new classification destination is required before construction:
+.\.venv\Scripts\survey-ml.exe run classification --config <reviewed-task.toml>
 ```
 
-Stage 1 files remain in data/harmonized. Stage 2 writes separate tables and missingness
-reason matrices under data/standardized, complete dictionaries under data/metadata,
-and audit reports under outputs/harmonization. No respondents or columns are removed.
-Protected identifiers, release metadata, survey weights, and design fields remain
-unchanged. Unknown types/codes are retained and reported.
+The survey templates now point at the audited outputs below. Direct Stage 1/2
+exports may replace their configured derived files after validation; task bundles
+and `run-pipeline` destinations never overwrite existing artifacts. Prefer the full
+workflow for separate reproducible runs. Legacy `data/harmonized`, `data/standardized`
+and `data/classification` artifacts remain unchanged as historical records.
 
-**Unresolved source limitation:** the current Pandas XPT reader reproduces a tiny-value artifact
-when decoding a synthetic zero. Similar NHANES values are preserved and flagged;
-this needs a separately validated ingestion correction before relevant analyses.
-Stage 3 avoids affected predictors and verifies retained adult ages without changing
-the inputs. Do not treat 100% dictionary-entry coverage as complete scientific interpretation.
+## Current tasks and handoff
 
-## Stage 3: reusable classification tasks
+| Dataset ID | Rows | Predictors | Current artifact root |
+|---|---:|---:|---|
+| nhanes_2017_2018_diabetes | 5,393 | 47 | data/verification/nhanes_final_a/classification |
+| nhis_2024_diabetes | 32,600 | 42 | data/verification/nhis_final_a/classification |
 
-The local validated bundles are `data/classification/nhanes_2017_2018_diabetes/`
-(5,393 rows, 47 predictors) and `data/classification/nhis_2024_diabetes/`
-(32,600 rows, 42 predictors). Both use reported diagnosis history and preserve
-missing predictors. Survey metadata, original target audits, groups and train/test
-membership are stored separately. Tasks remain independent of any classifier.
+Both targets describe reported diabetes diagnosis history, not clinical laboratory
+status or future disease. Predictors retain missing values and semantic types.
+Weights/design variables, identifiers, target audit, groups and splits are separate.
 
 ```powershell
 .\.venv\Scripts\survey-ml.exe list-tasks
-.\.venv\Scripts\survey-ml.exe validate-task --config configs/classification/nhanes_2017_2018_diabetes.toml
-.\.venv\Scripts\survey-ml.exe task-summary --task-dir data/classification/nhanes_2017_2018_diabetes
-.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/classification/nhis_2024_diabetes
+.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes
+.\.venv\Scripts\survey-ml.exe inspect-task --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes
 .\.venv\Scripts\python.exe examples/inspect_classification.py
-.\.venv\Scripts\python.exe -m pytest --run-integration
+.\.venv\Scripts\python.exe examples/inspect_classification.py --dataset-id nhis_2024_diabetes
 ```
-
-On a fresh output location, construct one task using `build-task --config <task.toml>`
-or `run classification --config <task.toml>`, or all using
-`build-tasks --config-dir configs/classification`. Builds refuse existing bundle
-destinations; use a new output root for reproduction. `construct(path, export=False)`
-checks reproducibility in memory. Source manifest paths in configs pin the validated
-local Stage 2 runs; after reproducing earlier stages elsewhere, explicitly update
-those paths to the reviewed new manifest/dictionary snapshots.
 
 ```python
-from survey_ml.classification import load_task
-task = load_task("data/classification/nhanes_2017_2018_diabetes")
-X_train, y_train = task.partition("train")
+from survey_ml.classification import list_tasks, load_task_by_id
+
+print(list_tasks())  # Configured IDs and artifact locations; no source data loaded.
+task = load_task_by_id("nhanes_2017_2018_diabetes")
+X, y = task.X, task.y
 feature_types, metadata = task.feature_types, task.metadata
-split_assignments = task.splits
+provenance, splits, groups = task.provenance, task.splits, task.groups
+source_group = metadata["source_group_id"]
+X_train, y_train = task.partition("train")
 ```
 
-Use training observations only for future classifier-selection meta-features.
-See [the handoff](docs/classification.md) for target definitions, leakage exclusions,
-group-aware splitting, survey limitations, adding tasks and external-data contracts.
+Defaults resolve `configs/classification` from the working directory. Supply an
+explicit `config_dir` elsewhere, or `root="data/reproductions/nhanes_run1/classification"`
+to load a newly reproduced bundle by ID. Teammates need no ingestion internals.
+Use only training observations for classifier-selection meta-features and fit
+future preprocessing inside training folds. Related tasks share source-group IDs.
+
+## Extension, validation and limits
+
+Add tasks with reviewed TOML target mappings, eligibility, feature lists/exclusions,
+split settings and provenance. See [classification methodology](docs/classification.md).
+An unrelated local CSV can use `survey.name="tabular_csv"`, one component, a reviewed
+inventory, `variable_json` documentation and semantic-type rules. No survey identifier,
+weight or joins are required. The legacy `release` key denotes a dataset version,
+not a required survey cycle. The complete synthetic CLI example is exercised by
+`tests/test_verification.py`; see [the audit guide](docs/verification_report.md).
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest --run-integration
+.\.venv\Scripts\python.exe -m coverage run --source=survey_ml -m pytest --run-integration
+.\.venv\Scripts\python.exe -m coverage report -m
+```
+
+Routine tests use synthetic fixtures. Real-data tests opt in and require the local
+documented artifacts, including both verification runs; they perform no downloads.
+Coverage from the parent test process omits code executed only in subprocess CLI runs.
+Logs contain aggregate information, not respondent records. Error cases exit nonzero
+(the Python CLI returns 2 for configuration/data errors).
+
+The XPT zero defect is corrected from original bytes in newly verified outputs;
+legacy exports retain the former artifact. No broad tiny-value rounding occurs.
+NHIS age and sleep-hours types are reviewed integers, preserving survey top/floor
+coding. Other unselected variables retain unresolved metadata; some PDF definitions
+are incomplete. Public identifiers cannot resolve all relatedness. These exploratory
+unweighted cross-sectional tasks do not establish population prevalence, prospective
+prediction validity or classifier-selection generalization.
+
+Follow [AGENTS.md](AGENTS.md). Raw/derived data, outputs, environments and coverage
+artifacts are excluded from Git. Keep source, small configs, tests and methodology
+versioned. See [ingestion details](docs/ingestion.md) and [harmonization details](docs/harmonization.md).

@@ -40,10 +40,10 @@ def test_real_cdc_inputs_match_export(stem, key):
         frame = load_table(raw, component)
         validate_frame(frame, key)
         if component["id"] == settings["base_component"]:
-            pd.testing.assert_frame_equal(frame.reset_index(drop=True), output[frame.columns])
+            pd.testing.assert_frame_equal(frame.reset_index(drop=True), output[frame.columns], check_exact=True)
             assert len(frame) == len(output)
         else:
             # Independently confirm every joined variable, including unmatched nulls.
             aligned = frame.set_index(key).reindex(output[key]).reset_index()
-            pd.testing.assert_frame_equal(aligned, output[frame.columns])
+            pd.testing.assert_frame_equal(aligned, output[frame.columns], check_exact=True)
     assert all(op["result_rows"] == len(output) for op in manifest["operations"])

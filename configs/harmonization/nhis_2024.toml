@@ -47,3 +47,15 @@ semantic_type = "ordinal"
 category_order = ["1", "2", "3", "4", "5"]
 justification = "CDC defines ordered general-health responses from Excellent through Poor; preserve all five distinctions."
 documentation_url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2024/adult-codebook.pdf"
+
+[variables.AGEP_A]
+semantic_type = "discrete"
+units = "years"
+justification = "CDC 2024 Adult codebook page 21 defines integer ages 18-84 and 85 as 85+; preserve top coding, recode only documented 97/98/99 nonresponse."
+documentation_url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2024/adult-codebook.pdf"
+
+[variables.SLPHOURS_A]
+semantic_type = "discrete"
+units = "hours"
+justification = "CDC 2024 Adult codebook page 517 specifies reported whole hours 1-24, with less than one hour coded 1 and rounding performed by the survey. Preserve these source conventions; only 97/98/99 are nonresponse."
+documentation_url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2024/adult-codebook.pdf"

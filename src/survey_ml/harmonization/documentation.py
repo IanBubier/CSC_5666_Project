@@ -1,4 +1,4 @@
-"""CDC documentation parsing only; never executes downloaded SAS or PDF content."""
+"""Documentation providers; never executes SAS, PDF, or JSON content."""
 
 import re
 from pathlib import Path
@@ -154,6 +154,25 @@ def load_documentation(spec):
     if not path.is_file():
         raise HarmonizationError(f"Documentation unavailable: {path}")
     parser = spec["format"]
+    if parser == "variable_json":
+        import json
+        value = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(value, dict):
+            raise HarmonizationError("variable_json must be a JSON object")
+        records = value.get("variables")
+        if not isinstance(records, dict) or not records:
+            raise HarmonizationError("variable_json requires a nonempty variables object")
+        for name, record in records.items():
+            if not isinstance(record, dict) or any(not isinstance(record.get(k), str) or not record[k] for k in ("label", "description", "eligibility")):
+                raise HarmonizationError(f"Incomplete variable_json definition: {name}")
+            rows = record.get("responses", [])
+            if not isinstance(rows, list) or any(not isinstance(row, dict) or
+                    any(not isinstance(row.get(k), str) or not row[k] for k in ("code", "label")) for row in rows):
+                raise HarmonizationError(f"Invalid variable_json response table: {name}")
+            values, ranges, missing, issues = response_metadata(rows)
+            record.update(value_labels=values, response_ranges=ranges, missing_codes=missing,
+                          documentation_issues=issues, value_table_complete=bool(rows))
+        return records
     if parser == "nhanes_html":
         return parse_nhanes_html(path.read_text(encoding="utf-8-sig"))
     if parser == "nhis_sas":

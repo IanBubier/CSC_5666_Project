@@ -80,7 +80,8 @@ def load_table(path, component):
                     raise IngestionError(f"Invalid XPT header: {path.name}")
             if path.stat().st_size % 80:
                 raise IngestionError(f"Truncated XPT (not an 80-byte record boundary): {path.name}")
-            frame = pd.read_sas(path, format="xport", encoding="utf-8")
+            from survey_ml.ingestion.xport import read_xport
+            frame = read_xport(path)
         elif component["format"] == "csv_zip":
             with zipfile.ZipFile(path) as archive:
                 if archive.testzip() is not None:

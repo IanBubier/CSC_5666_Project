@@ -66,8 +66,29 @@ class NHISAdapter:
                              {c: {"component": name, "original_name": c} for c in frame})
 
 
+class SingleCSVAdapter:
+    """Local single-file source; no survey key, joins, or weight assumptions."""
+
+    identifier = None
+
+    def validate_component(self, component, settings):
+        if len(settings["components"]) != 1 or component["format"] != "csv" or component["structure"] != "respondent":
+            raise IngestionError("tabular_csv requires exactly one respondent-level CSV")
+
+    def validate_table(self, name, frame, settings):
+        validate_frame(frame)
+
+    def assemble(self, tables, settings):
+        if len(tables) != 1 or settings["base_component"] not in tables:
+            raise IngestionError("tabular_csv does not support component joins")
+        name, frame = next(iter(tables.items()))
+        self.validate_table(name, frame, settings)
+        return SourceDataset(frame, settings["dataset_id"], None,
+                             {c: {"component": name, "original_name": c} for c in frame})
+
+
 def get_adapter(source):
-    adapters = {"nhanes": NHANESAdapter, "nhis": NHISAdapter}
+    adapters = {"nhanes": NHANESAdapter, "nhis": NHISAdapter, "tabular_csv": SingleCSVAdapter}
     try:
         return adapters[source]()
     except KeyError as exc:

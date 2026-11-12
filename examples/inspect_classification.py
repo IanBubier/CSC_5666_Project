@@ -2,14 +2,17 @@
 
 import argparse
 from pathlib import Path
-from survey_ml.classification import load_task
+from survey_ml.classification import load_task, load_task_by_id, list_tasks
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--task-dir", type=Path, default=Path(__file__).resolve().parents[1] / "data/classification/nhanes_2017_2018_diabetes")
+    parser.add_argument("--task-dir", type=Path)
+    parser.add_argument("--dataset-id", default="nhanes_2017_2018_diabetes")
     args = parser.parse_args()
-    task = load_task(args.task_dir)
+    configs = Path(__file__).resolve().parents[1] / "configs/classification"
+    print("Available tasks:", [t["dataset_id"] for t in list_tasks(configs)])
+    task = load_task(args.task_dir) if args.task_dir else load_task_by_id(args.dataset_id, config_dir=configs)
     X, y = task.X, task.y
     feature_types, metadata, splits = task.feature_types, task.metadata, task.splits
     X_train, y_train = task.partition("train")

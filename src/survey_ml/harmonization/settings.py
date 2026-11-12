@@ -30,7 +30,7 @@ def stage2_settings(config, config_path):
     for document in docs:
         if not isinstance(document, dict) or any(not isinstance(document.get(k), str) or not document[k] for k in ("component", "path", "format", "url")):
             raise ConfigurationError("Each documentation entry needs component, path, format, and url")
-        if document["format"] not in {"nhanes_html", "nhis_sas", "nhis_pdf"}:
+        if document["format"] not in {"nhanes_html", "nhis_sas", "nhis_pdf", "variable_json"}:
             raise ConfigurationError("Unsupported Stage 2 documentation format")
         item = dict(document)
         item["path"] = (Path(config_path).resolve().parent / item["path"]).resolve()

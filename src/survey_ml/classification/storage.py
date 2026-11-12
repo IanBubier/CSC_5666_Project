@@ -54,3 +54,28 @@ def load_task(directory):
                                   tables["missingness"]).validate()
     except (OSError, KeyError, ValueError) as exc:
         raise TaskError(f"Cannot load classification task {directory}: {exc}") from exc
+
+
+def list_tasks(config_dir="configs/classification"):
+    """List configured artifact locations without reading source data."""
+    from survey_ml.classification.settings import list_definitions
+    return [{"dataset_id": config["task"]["dataset_id"], "config": str(path),
+             "root": str(paths["output_dir"]),
+             "artifact_dir": str(paths["output_dir"] / config["task"]["dataset_id"])}
+            for path, config, paths in list_definitions(config_dir)]
+
+
+def load_task_by_id(dataset_id, root=None, *, config_dir="configs/classification"):
+    """Load a task from an explicit artifact root without exposing ingestion."""
+    import re
+    if not isinstance(dataset_id, str) or not re.fullmatch(r"[a-z0-9][a-z0-9_]*", dataset_id):
+        raise TaskError("Invalid dataset_id")
+    if root is None:
+        matches = [t for t in list_tasks(config_dir) if t["dataset_id"] == dataset_id]
+        if not matches:
+            raise TaskError("Task ID is not configured; specify a task root or config directory")
+        root = matches[0]["root"]
+    task = load_task(Path(root) / dataset_id)
+    if task.dataset_id != dataset_id:
+        raise TaskError("Requested dataset ID differs from saved metadata")
+    return task

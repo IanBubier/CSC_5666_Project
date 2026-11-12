@@ -88,15 +88,23 @@ refresher uses the cycle start year. For another NHIS year, supply a reviewed in
 and config; automatic NHIS catalogue refresh currently supports 2024 only. Check that
 the identifier and record-type rules still apply before executing.
 
-A future independent tabular source needs a small SourceAdapter implementation,
-dispatch registration, and source-specific inventory/acquisition policy. Reuse generic
-CSV/Parquet I/O and mandatory final validation. An adapter can declare identifier=None,
-without survey-weight, grouping, or uniqueness requirements. SourceDataset provides
-frame, dataset_id, optional identifier, column provenance, operations, and exclusions.
-The legacy survey config table is administrative; release can be a dataset version
-label. Remote acquisition is intentionally CDC-only now and must be extended explicitly
-for other sources. No additional unrelated adapter exists.
+A local unrelated source can now select `tabular_csv`: one respondent CSV,
+no remote acquisition, identifier=None, no component joins, a reviewed inventory,
+and separate variable_json documentation for Stage 2. The legacy survey/release
+configuration fields identify the source and dataset version, not survey assumptions.
+The public run-pipeline command exercises all stages and writes manifest-linked configs.
+Its synthetic integration test is in tests/test_verification.py.
 
-ClassificationDataset remains a Protocol only: X (DataFrame), y (Series), feature types,
-stable dataset_id, provenance, and optional groups. Stage 3 must construct and validate
-that contract. Downstream research modules should not import NHANES/NHIS functions.
+Other sources still need an explicit small SourceAdapter implementation and dispatch
+registration. Shared validation now snapshots the base frame before assembly and
+rejects changes to any original column/value, including in-place adapter mutations.
+
+The XPORT reader now checks the original IBM numeric bytes and decodes canonical
+all-zero fields as zero. It never converts arbitrary tiny nonzero values to zero;
+special missing codes remain missing. Per-component decoding counts appear in Stage 1
+manifests. See verification_report.md for the 19,626-cell NHANES correction and
+preserved historical artifacts. The layout helper depends on checked pandas XPORT
+reader attributes; unsupported layouts fail explicitly.
+
+ClassificationTask and its ID-based loading API are implemented in survey_ml.classification.
+Downstream developers do not need source-specific ingestion functions.
