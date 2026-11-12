@@ -28,3 +28,4 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = ["integration: checks real local CDC inputs and exports; opt in with --run-integration"]

@@ -9,3 +9,19 @@ source_url = "https://www.cdc.gov/nchs/nhis/documentation/index.html"
 [experiment]
 name = "initial_scaffold"
 random_seed = 42
+
+[ingestion]
+dataset_id = "nhis_2024"
+base_component = "adult"
+output_dir = "../data/harmonized"
+report_dir = "../outputs/ingestion"
+inventory_path = "../docs/inventories/nhis_2024.json"
+collision_policy = "error"
+
+[[ingestion.components]]
+id = "adult"
+filename = "adult24csv.zip"
+format = "csv_zip"
+structure = "respondent"
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHIS/2024/adult24csv.zip"
+documentation_url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2024/adult-summary.pdf"

@@ -1,4 +1,4 @@
-"""Load and validate scaffold configuration without reading survey data."""
+"""Load and validate configuration without reading survey data."""
 
 from pathlib import Path
 import tomllib
@@ -34,4 +34,8 @@ def load_config(path: Path) -> dict:
             elif not isinstance(value, str) or not value.strip():
                 raise ConfigurationError(f"{section}.{key} must be a nonempty string")
     config["survey"]["raw_dir"] = (path.parent / config["survey"]["raw_dir"]).resolve()
+    if "ingestion" in config:
+        from survey_ml.ingestion.settings import ingestion_settings
+
+        ingestion_settings(config, path)
     return config

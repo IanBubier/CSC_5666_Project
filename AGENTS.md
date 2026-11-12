@@ -1,8 +1,9 @@
 # Development instructions
 
 This is a graduate research prototype studying whether information-theoretic
-dataset meta-features improve classifier selection. Setup is the only implemented
-stage. Do not claim scientific results from scaffolding or placeholders.
+dataset meta-features improve classifier selection. Stage 1 ingestion is implemented;
+later research stages are not. Do not claim scientific results from ingestion,
+scaffolding, or placeholders.
 
 - Keep ingestion, harmonization, classification, metafeatures, benchmarking, and
   meta_selection modular. Put reusable code in src/survey_ml; keep CLI code thin.

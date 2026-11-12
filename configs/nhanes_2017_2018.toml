@@ -9,3 +9,75 @@ source_url = "https://wwwn.cdc.gov/nchs/nhanes/default.aspx"
 [experiment]
 name = "initial_scaffold"
 random_seed = 42
+
+[ingestion]
+dataset_id = "nhanes_2017_2018"
+base_component = "DEMO_J"
+output_dir = "../data/harmonized"
+report_dir = "../outputs/ingestion"
+inventory_path = "../docs/inventories/nhanes_2017_2018.json"
+collision_policy = "error"
+
+[[ingestion.components]]
+id = "DEMO_J"
+filename = "DEMO_J.XPT"
+format = "xpt"
+structure = "respondent"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.xpt"
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+
+[[ingestion.components]]
+id = "MCQ_J"
+filename = "MCQ_J.XPT"
+format = "xpt"
+structure = "respondent"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.xpt"
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.htm"
+
+[[ingestion.components]]
+id = "DIQ_J"
+filename = "DIQ_J.XPT"
+format = "xpt"
+structure = "respondent"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DIQ_J.xpt"
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DIQ_J.htm"
+
+[[ingestion.components]]
+id = "BMX_J"
+filename = "BMX_J.XPT"
+format = "xpt"
+structure = "respondent"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.xpt"
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+
+[[ingestion.components]]
+id = "BPX_J"
+filename = "BPX_J.XPT"
+format = "xpt"
+structure = "respondent"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.xpt"
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+
+[[ingestion.components]]
+id = "GHB_J"
+filename = "GHB_J.XPT"
+format = "xpt"
+structure = "respondent"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GHB_J.xpt"
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GHB_J.htm"
+
+[[ingestion.components]]
+id = "GLU_J"
+filename = "GLU_J.XPT"
+format = "xpt"
+structure = "respondent"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GLU_J.xpt"
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GLU_J.htm"
+
+[[ingestion.components]]
+id = "TCHOL_J"
+filename = "TCHOL_J.XPT"
+format = "xpt"
+structure = "respondent"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.xpt"
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.htm"

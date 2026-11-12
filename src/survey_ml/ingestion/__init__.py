@@ -1,1 +1,1 @@
-"""Reserved package for ingestion; implementation deferred."""
+"""Source adapters, validated assembly, immutable acquisition, and Parquet export."""
