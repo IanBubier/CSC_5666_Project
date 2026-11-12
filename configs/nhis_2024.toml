@@ -1,0 +1,11 @@
+schema_version = 1
+
+[survey]
+name = "nhis"
+release = "2024"
+raw_dir = "../data/raw/nhis_2024"
+source_url = "https://www.cdc.gov/nchs/nhis/documentation/index.html"
+
+[experiment]
+name = "initial_scaffold"
+random_seed = 42

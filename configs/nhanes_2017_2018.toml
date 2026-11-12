@@ -1,0 +1,11 @@
+schema_version = 1
+
+[survey]
+name = "nhanes"
+release = "2017-2018"
+raw_dir = "../data/raw/nhanes_2017_2018"
+source_url = "https://wwwn.cdc.gov/nchs/nhanes/default.aspx"
+
+[experiment]
+name = "initial_scaffold"
+random_seed = 42
