@@ -9,15 +9,37 @@ See the [functional verification report](docs/verification_report.md) for eviden
 defects corrected, dataset inventory and remaining scientific limitations. Earlier
 stage completion reports are historical snapshots, not current output specifications.
 
-## Environment
+## Start here: choose what you want to do
 
-From the project root in PowerShell:
+This is a local Python program with two interfaces:
+
+- **Terminal commands (CLI):** prepare datasets, validate files, and inspect tasks.
+- **Python API:** import functions into a script or notebook and receive Pandas
+  tables for downstream research. No server or API key is required.
+
+There is no graphical application. PyCharm can run the same commands or Python code.
+If you only need to develop meta-features or classifiers, install the package and
+load a completed task; you do not need to rerun ingestion.
+
+| I want to... | Go to |
+|---|---|
+| Install and run the project | [Set up your environment](#set-up-your-environment) |
+| Use the prepared datasets in Python | [Load a task through the Python API](#load-a-task-through-the-python-api) |
+| Rebuild datasets from raw files | [Run the complete preparation workflow](#run-the-complete-preparation-workflow) |
+| Implement the remaining research stages | [Teammate development guide](#teammate-development-guide) |
+| Run tests or diagnose a problem | [Check your work and troubleshoot](#check-your-work-and-troubleshoot) |
+
+## Set up your environment
+
+Open the project directory (the folder containing this README and `pyproject.toml`)
+in a terminal. All commands below assume that directory is your working directory.
+With Python 3.11 or newer installed, run these commands in PowerShell:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\survey-ml.exe --help
 ```
 
 Use `.venv/bin/python` and `.venv/bin/survey-ml` on macOS/Linux. Windows/Python
@@ -28,9 +50,82 @@ audited versions; dependency bounds are not a lock for future scientific runs.
 In PyCharm open this directory, select `.venv/Scripts/python.exe`, use pytest as
 the test runner, and set the project root as the working directory. A run
 configuration may use module `survey_ml` with the same arguments shown below.
-The editable install permits imports without PYTHONPATH changes.
+The editable install permits imports without PYTHONPATH changes; edits to source
+code are immediately available in this environment. The commands use the virtual
+environment explicitly, so activating it is optional.
 
-## Inputs and the complete reproducible workflow
+**Getting the data:** Git contains code and configurations, but excludes raw files
+and generated datasets. A teammate needs either complete classification task bundles
+shared by the team, or the raw files and documentation listed below to reproduce them.
+Copy a whole task directory, including `metadata.json` and every Parquet file, and
+keep its contents unchanged. See the explicit-root loading example below if your
+copy is in a different location.
+
+## Load a task through the Python API
+
+The API is the set of Python functions and objects exposed by this package. Put
+the following code in a script or notebook using the project's interpreter:
+
+```python
+from survey_ml.classification import list_tasks, load_task_by_id
+
+print(list_tasks())  # Configured IDs and locations; does not load the data.
+task = load_task_by_id("nhanes_2017_2018_diabetes")
+
+X_train, y_train = task.partition("train")
+X_test, y_test = task.partition("test")
+feature_types = task.feature_types
+provenance = task.provenance
+source_group = task.metadata["source_group_id"]
+
+print(X_train.shape, y_train.shape)
+```
+
+The loader checks bundle checksums and validates alignment. It returns a
+`ClassificationTask` with these attributes:
+
+| Attribute | What you receive |
+|---|---|
+| `X`, `y` | Full predictor DataFrame and target Series, indexed by observation ID |
+| `feature_types` | Dictionary mapping each predictor to its semantic type |
+| `splits` | Saved train/test assignment for each observation |
+| `groups` | Group assignments where available; may be `None` for other tasks |
+| `observations` | Observation identifiers and supporting survey metadata |
+| `audit`, `missingness` | Source-row inclusion/exclusion decisions and predictor missingness information |
+| `metadata`, `provenance` | Task definition, source-group identity, and reproducibility records |
+
+Missing predictors have not been imputed or encoded for a classifier. Use training
+observations for classifier-selection meta-features, fit preprocessing inside
+training folds, and reserve test observations for held-out evaluation.
+
+By default, task configurations are found in `configs/classification` relative to
+the working directory. Supply `config_dir` if running elsewhere. To load a shared
+or newly reproduced bundle from another location, supply the **parent directory
+containing the dataset-ID folder**:
+
+```python
+task = load_task_by_id(
+    "nhanes_2017_2018_diabetes",
+    root="data/reproductions/nhanes_run1/classification",
+)
+```
+
+You can also run the existing aggregate-only example:
+
+```powershell
+.\.venv\Scripts\python.exe examples/inspect_classification.py
+.\.venv\Scripts\python.exe examples/inspect_classification.py --dataset-id nhis_2024_diabetes
+```
+
+## Run the complete preparation workflow
+
+This prepares classification datasets; it does not train classifiers:
+
+```text
+Raw files -> ingested respondent tables -> standardized tables -> classification tasks
+```
+
+### Supply the inputs
 
 Existing local inputs are eight NHANES 2017-2018 XPT components (DEMO, MCQ, DIQ,
 BMX, BPX, GHB, GLU, TCHOL; suffix `_J`) and the NHIS 2024 Sample Adult ZIP.
@@ -39,7 +134,10 @@ eight cached NHANES HTML dictionaries, NHIS `Adult.sas`, and the full Sample Adu
 codebook PDF. Configured inventories and reviewed harmonization rules are versioned.
 No additional survey cycles are required. `download --config <survey.toml>` can
 retrieve the configured CDC components and their linked dictionaries; the full NHIS
-codebook/SAS documentation paths must also exist before harmonization.
+codebook/SAS documentation paths must also exist before harmonization. Check the
+paths in the survey TOMLs under `configs/` before running.
+
+### Run all three stages
 
 The following sequence executes raw files through all three stages. Choose absent
 output directories; existing destinations are intentionally rejected.
@@ -55,7 +153,11 @@ DataFrame edits or choosing the newest manifest heuristically. Each destination 
 `configs/`, and `workflow.json`. Repeat with new directories to verify reproducibility.
 Generated configs make the individual stage calls reviewable and repeatable.
 
-Individual-stage commands remain available:
+### Run an individual stage
+
+Individual-stage commands remain available. Stage 2 requires a successful Stage 1
+output and matching manifest; Stage 3 requires the configured Stage 2 artifacts.
+For a fresh end-to-end run, the commands above manage those dependencies for you.
 
 ```powershell
 .\.venv\Scripts\survey-ml.exe validate-config --config configs/nhanes_2017_2018.toml
@@ -72,7 +174,7 @@ and `run-pipeline` destinations never overwrite existing artifacts. Prefer the f
 workflow for separate reproducible runs. Legacy `data/harmonized`, `data/standardized`
 and `data/classification` artifacts remain unchanged as historical records.
 
-## Current tasks and handoff
+## Find and inspect the current datasets
 
 | Dataset ID | Rows | Predictors | Current artifact root |
 |---|---:|---:|---|
@@ -87,39 +189,117 @@ Weights/design variables, identifiers, target audit, groups and splits are separ
 .\.venv\Scripts\survey-ml.exe list-tasks
 .\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes
 .\.venv\Scripts\survey-ml.exe inspect-task --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes
-.\.venv\Scripts\python.exe examples/inspect_classification.py
-.\.venv\Scripts\python.exe examples/inspect_classification.py --dataset-id nhis_2024_diabetes
 ```
 
-```python
-from survey_ml.classification import list_tasks, load_task_by_id
+Each task folder contains `X.parquet`, `y.parquet`, `splits.parquet`,
+`observations.parquet`, `audit.parquet`, `missingness.parquet`, `metadata.json`,
+and, where groups exist, `groups.parquet`. Parquet stores tables; JSON stores task
+definitions, feature types, provenance and file checksums. Use the loader instead
+of manually assembling these files.
 
-print(list_tasks())  # Configured IDs and artifact locations; no source data loaded.
-task = load_task_by_id("nhanes_2017_2018_diabetes")
-X, y = task.X, task.y
-feature_types, metadata = task.feature_types, task.metadata
-provenance, splits, groups = task.provenance, task.splits, task.groups
-source_group = metadata["source_group_id"]
-X_train, y_train = task.partition("train")
-```
+`list-tasks` lists configured tasks; it does not prove their files are present.
+The current ID loader points at the audited `data/verification/...` bundles.
+The similarly named folders under `data/classification/` are historical outputs.
 
-Defaults resolve `configs/classification` from the working directory. Supply an
-explicit `config_dir` elsewhere, or `root="data/reproductions/nhanes_run1/classification"`
-to load a newly reproduced bundle by ID. Teammates need no ingestion internals.
-Use only training observations for classifier-selection meta-features and fit
-future preprocessing inside training folds. Related tasks share source-group IDs.
+## Teammate development guide
 
-## Extension, validation and limits
+### Where to implement remaining functionality
 
-Add tasks with reviewed TOML target mappings, eligibility, feature lists/exclusions,
-split settings and provenance. See [classification methodology](docs/classification.md).
+The following three packages currently contain only placeholder `__init__.py`
+files. They do not yet calculate meta-features, train classifiers, or fit
+meta-classifiers. Paths in this table are relative to the project root.
+
+| Directory | Teammate responsibility | Expected inputs and outputs |
+|---|---|---|
+| `src/survey_ml/metafeatures/` | Simple, statistical and information-theoretic descriptors | Training X/y and feature types -> named descriptor values with calculation metadata |
+| `src/survey_ml/benchmarking/` | Classifier preprocessing, training and evaluation | Classification tasks and experiment settings -> comparable performance results |
+| `src/survey_ml/meta_selection/` | Meta-learning dataset construction and classifier selection/ranking | Task descriptors plus classifier results -> meta-model and evaluation results |
+
+The upstream packages `ingestion/`, `harmonization/`, and `classification/` are
+implemented. Consume their public classification interface rather than duplicating
+source-specific loading. Some unselected variables still need scientific metadata
+review before use in additional tasks.
+
+Shared files such as `__main__.py`, `cli.py`, `config.py`, and `workflow.py` live in
+the **parent `src/survey_ml/` directory**, not inside `metafeatures/`:
+
+- `__main__.py` enables `python -m survey_ml`.
+- `cli.py` routes terminal commands. It recognizes the future stage names
+  `metafeatures`, `benchmarking`, and `meta-selection`, but currently rejects them
+  as unimplemented. Add dispatch when a stage is ready, keeping calculations in
+  its package.
+- `config.py` handles existing configuration loading/validation. Add explicit
+  validation for new experiment settings as needed.
+- `workflow.py` currently coordinates only Stages 1-3. Downstream orchestration
+  is future work; preserve the existing preparation workflow when extending it.
+
+### How to add a downstream component
+
+1. Read [AGENTS.md](AGENTS.md) and agree on the component's mathematical definitions,
+   configuration and output schema before implementation.
+2. Write reusable functions in the appropriate package above. Load tasks through
+   `load_task_by_id()` and start from `task.partition("train")`.
+3. Store small, versioned settings in `configs/`. Keep seeds, metrics, estimator
+   settings and missingness policies explicit rather than hard-coded.
+4. Add synthetic unit/regression tests in `tests/`, an executable example in
+   `examples/`, and methodology/usage documentation in `docs/`.
+5. Connect the implementation to a thin CLI command and test that public path.
+   Record input checksums, configuration, code revision and dependency versions
+   with generated results.
+
+Suggested output locations are `data/meta_features/` for descriptor tables and
+`outputs/` for evaluation results, reports and model artifacts. These are generated
+files and remain outside Git. `data/meta_features/.gitkeep` only preserves an empty
+directory; there is no implemented meta-feature table writer yet.
+
+### Agree on the downstream data contract
+
+A meta-feature table would typically have one row per task/training partition and
+one column per descriptor. Adding a descriptor means implementing and testing a
+calculation, then including its named result in that row. Keep these generated
+values separate from the existing task's `metadata.json`, which describes the
+input bundle and its checksums.
+
+Agree on identifiers that join descriptors to performance results: dataset ID,
+source-group ID, input artifact identity, experiment ID and partition/fold. Record
+descriptor definitions/settings and undefined-value reasons. Classifier results
+also need estimator settings, evaluation metrics, fold scores and failures. These
+are proposed contracts for teammates to implement, not existing APIs.
+
+For information-theoretic descriptors, define entropy bases, discretization,
+missingness, equivalent-number-of-variables and noise-signal conventions explicitly.
+Do not replace undefined calculations with fabricated finite values.
+
+For benchmarking, fit imputation, encoding, scaling and feature selection inside
+training folds. Respect known groups and use comparable evaluation protocols.
+Do not use held-out test scores to tune classifiers or choose among them.
+
+For meta-selection, each example represents a task/dataset rather than a respondent.
+Keep related tasks together using their source-group IDs during meta-level splits.
+The current two tasks support interface development, but are insufficient to
+establish classifier-selection generalization; more independent datasets will be
+needed for that scientific claim.
+
+## Add another classification task or source
+
+Copy an existing task TOML in `configs/classification/`, assign a unique dataset ID,
+and review target mappings, eligibility, feature lists/exclusions, split settings
+and provenance. Related tasks must retain the appropriate source-group ID. Validate
+the definition with `validate-task`, then build into a fresh destination using
+`run-pipeline` or `run classification`. See [classification methodology](docs/classification.md).
 An unrelated local CSV can use `survey.name="tabular_csv"`, one component, a reviewed
 inventory, `variable_json` documentation and semantic-type rules. No survey identifier,
 weight or joins are required. The legacy `release` key denotes a dataset version,
 not a required survey cycle. The complete synthetic CLI example is exercised by
 `tests/test_verification.py`; see [the audit guide](docs/verification_report.md).
 
+## Check your work and troubleshoot
+
+Run routine synthetic tests after changes. The optional integration suite also
+checks real data and requires the documented local artifacts:
+
 ```powershell
+.\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -m pytest --run-integration
 .\.venv\Scripts\python.exe -m coverage run --source=survey_ml -m pytest --run-integration
 .\.venv\Scripts\python.exe -m coverage report -m
@@ -130,6 +310,16 @@ documented artifacts, including both verification runs; they perform no download
 Coverage from the parent test process omits code executed only in subprocess CLI runs.
 Logs contain aggregate information, not respondent records. Error cases exit nonzero
 (the Python CLI returns 2 for configuration/data errors).
+
+| Problem | What to check |
+|---|---|
+| Python cannot import `survey_ml` | Use the `.venv` interpreter and install the project with `pip install -e ".[dev]"`. |
+| Task/configuration not found | Run from the project root or supply explicit paths; task data are not included in Git. |
+| Output directory already exists | Choose a fresh run directory. Preserve prior bundles for comparison. |
+| Task checksum mismatch | Restore or reproduce the complete bundle; do not edit checksums to accept changed files. |
+| A later stage says "not implemented" | Implement and connect the relevant teammate package; its directory is currently a placeholder. |
+
+## Scientific scope and further reading
 
 The XPT zero defect is corrected from original bytes in newly verified outputs;
 legacy exports retain the former artifact. No broad tiny-value rounding occurs.
