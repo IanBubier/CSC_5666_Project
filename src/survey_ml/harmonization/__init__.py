@@ -1,1 +1,1 @@
-"""Reserved package for harmonization; implementation deferred."""
+"""Variable documentation, conservative typing, missingness provenance, and schema comparison."""

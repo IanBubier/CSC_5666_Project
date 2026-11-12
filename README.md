@@ -2,8 +2,8 @@
 
 Python 3.11+ project investigating dataset meta-features and classifier selection.
 Stage 1 implements ingestion, within-source assembly, validation, and Parquet
-storage for NHANES 2017–2018 and NHIS 2024. The surveys remain independent.
-No harmonization, targets, imputation, meta-features, or models are implemented.
+storage for NHANES 2017â€“2018 and NHIS 2024. The surveys remain independent.
+No targets, imputation, meta-features, or models are implemented.
 
 ## Installation
 
@@ -67,7 +67,7 @@ raw_dir/versions/SHA256/filename and used in that invocation; originals are neve
 overwritten. Ordinary later runs still use the original configured file. To adopt
 an archived version, use a reviewed config/raw_dir containing the intended inputs.
 
-Exit code 0 indicates success; 2 indicates a configuration/data error. Later stages
+Exit code 0 indicates success; 2 indicates a configuration/data error. Stages after harmonization
 remain unimplemented and return 2. --log-level DEBUG goes before the subcommand.
 Logs contain aggregate counts, not respondent records.
 
@@ -118,3 +118,27 @@ Follow [AGENTS.md](AGENTS.md). Routine tests use synthetic fixtures and no netwo
 Two real-data tests are skipped by default; --run-integration checks local CDC files,
 exports, manifests, and checksums. The old ingestion-placeholder assertion was
 replaced by positive/negative ingestion checks; all later placeholder stages remain tested.
+
+## Stage 2: variable documentation and standardized tables
+
+See [Stage 2 methodology](docs/harmonization.md) and the
+[completion report](docs/stage2_completion.md) for definitions, quality checks, and
+unresolved variables. HTML and PDF parsers require the updated editable install.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+.\.venv\Scripts\survey-ml.exe run harmonization --config configs/nhanes_2017_2018.toml
+.\.venv\Scripts\survey-ml.exe run harmonization --config configs/nhis_2024.toml
+.\.venv\Scripts\python.exe -m pytest --run-integration
+```
+
+Stage 1 files remain in data/harmonized. Stage 2 writes separate tables and missingness
+reason matrices under data/standardized, complete dictionaries under data/metadata,
+and audit reports under outputs/harmonization. No respondents or columns are removed.
+Protected identifiers, release metadata, survey weights, and design fields remain
+unchanged. Unknown types/codes are retained and reported.
+
+**Before Stage 3:** the current Pandas XPT reader reproduces a tiny-value artifact
+when decoding a synthetic zero. Similar NHANES values are preserved and flagged;
+this needs a separately validated ingestion correction before relevant analyses.
+Do not treat 100% dictionary-entry coverage as complete scientific interpretation.

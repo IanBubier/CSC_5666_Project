@@ -1,7 +1,7 @@
 # Development instructions
 
 This is a graduate research prototype studying whether information-theoretic
-dataset meta-features improve classifier selection. Stage 1 ingestion is implemented;
+dataset meta-features improve classifier selection. Stages 1–2 ingestion and conservative harmonization are implemented;
 later research stages are not. Do not claim scientific results from ingestion,
 scaffolding, or placeholders.
 
@@ -23,7 +23,7 @@ scaffolding, or placeholders.
   overlap and target leakage; document splits and evaluation uncertainty. Do not
   infer broad classifier-selection generalization from only two survey releases.
 - Define entropy, mutual information, discretization, equivalent number of
-  variables, and noise–signal conventions before implementing them. Handle zero
+  variables, and noiseâ€“signal conventions before implementing them. Handle zero
   denominators and missingness explicitly; do not fabricate finite values.
 - Validate inputs and fail with actionable errors. Use logging, never log
   respondent records or sensitive values. Never hide data loss behind warnings.

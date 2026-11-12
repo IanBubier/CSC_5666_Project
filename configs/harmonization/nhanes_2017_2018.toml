@@ -1,0 +1,223 @@
+schema_version = 1
+source = "nhanes"
+release = "2017-2018"
+
+[variables.SEQN]
+semantic_type = "identifier"
+justification = "Reviewed CDC definition: Respondent sequence number. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+
+[variables.SDDSRVYR]
+semantic_type = "administrative"
+justification = "Reviewed CDC definition: Data release cycle. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+
+[variables.RIDSTATR]
+semantic_type = "administrative"
+justification = "Reviewed CDC definition: Interview/Examination status. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+
+[variables.WTINT2YR]
+semantic_type = "survey_weight"
+justification = "Reviewed CDC definition: Full sample 2 year interview weight. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+
+[variables.WTMEC2YR]
+semantic_type = "survey_weight"
+justification = "Reviewed CDC definition: Full sample 2 year MEC exam weight. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+
+[variables.WTSAF2YR]
+semantic_type = "survey_weight"
+justification = "Reviewed CDC definition: Fasting Subsample 2 Year MEC Weight. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GLU_J.htm"
+
+[variables.SDMVPSU]
+semantic_type = "survey_design"
+justification = "Reviewed CDC definition: Masked variance pseudo-PSU. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+
+[variables.SDMVSTRA]
+semantic_type = "survey_design"
+justification = "Reviewed CDC definition: Masked variance pseudo-stratum. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+
+[variables.RIDAGEYR]
+semantic_type = "discrete"
+justification = "Reviewed CDC definition: Age in years at screening. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+units = "years"
+
+[variables.RIDAGEMN]
+semantic_type = "discrete"
+justification = "Reviewed CDC definition: Age in months at screening - 0 to 24 mos. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+units = "months"
+
+[variables.RIDEXAGM]
+semantic_type = "discrete"
+justification = "Reviewed CDC definition: Age in months at exam - 0 to 19 years. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+units = "months"
+
+[variables.BPXCHR]
+semantic_type = "discrete"
+justification = "Reviewed CDC definition: 60 sec HR (30 sec HR * 2). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "beats/minute"
+
+[variables.BPXPLS]
+semantic_type = "discrete"
+justification = "Reviewed CDC definition: 60 sec. pulse (30 sec. pulse * 2). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "beats/minute"
+
+[variables.BMXWT]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Weight (kg). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "kg"
+
+[variables.BMXRECUM]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Recumbent Length (cm). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "cm"
+
+[variables.BMXHEAD]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Head Circumference (cm). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "cm"
+
+[variables.BMXHT]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Standing Height (cm). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "cm"
+
+[variables.BMXBMI]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Body Mass Index (kg/m**2). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "kg/m^2"
+
+[variables.BMXLEG]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Upper Leg Length (cm). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "cm"
+
+[variables.BMXARML]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Upper Arm Length (cm). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "cm"
+
+[variables.BMXARMC]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Arm Circumference (cm). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "cm"
+
+[variables.BMXWAIST]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Waist Circumference (cm). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "cm"
+
+[variables.BMXHIP]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Hip Circumference (cm). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+units = "cm"
+
+[variables.LBXGH]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Glycohemoglobin (%). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GHB_J.htm"
+units = "%"
+
+[variables.LBXGLU]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Fasting Glucose (mg/dL). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GLU_J.htm"
+units = "mg/dL"
+
+[variables.LBDGLUSI]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Fasting Glucose (mmol/L). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GLU_J.htm"
+units = "mmol/L"
+
+[variables.LBXTC]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Total Cholesterol (mg/dL). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.htm"
+units = "mg/dL"
+
+[variables.LBDTCSI]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Total Cholesterol (mmol/L). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.htm"
+units = "mmol/L"
+
+[variables.BPXML1]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: MIL: maximum inflation levels (mm Hg). Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.BPXSY1]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Systolic: Blood pres (1st rdg) mm Hg. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.BPXDI1]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Diastolic: Blood pres (1st rdg) mm Hg. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.BPXSY2]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Systolic: Blood pres (2nd rdg) mm Hg. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.BPXDI2]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Diastolic: Blood pres (2nd rdg) mm Hg. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.BPXSY3]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Systolic: Blood pres (3rd rdg) mm Hg. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.BPXDI3]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Diastolic: Blood pres (3rd rdg) mm Hg. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.BPXSY4]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Systolic: Blood pres (4th rdg) mm Hg. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.BPXDI4]
+semantic_type = "continuous"
+justification = "Reviewed CDC definition: Diastolic: Blood pres (4th rdg) mm Hg. Preserve source values, including any documented top coding."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+units = "mm Hg"
+
+[variables.DMDEDUC2]
+semantic_type = "ordinal"
+category_order = ["1", "2", "3", "4", "5"]
+justification = "CDC DMDEDUC2 lists successive educational attainment levels; refusal and unknown codes remain separate missingness reasons."
+documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"

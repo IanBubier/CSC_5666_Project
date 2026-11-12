@@ -19,7 +19,7 @@ def test_missing_config_has_actionable_error(tmp_path, caplog):
     assert "Cannot read configuration" in caplog.text
 
 
-@pytest.mark.parametrize("stage", [s for s in STAGES if s != "ingestion"])
+@pytest.mark.parametrize("stage", [s for s in STAGES if s not in {"ingestion", "harmonization"}])
 def test_stages_fail_explicitly_without_creating_files(stage, tmp_path, monkeypatch, caplog):
     monkeypatch.chdir(tmp_path)
     assert main(["run", stage, "--config", str(CONFIG)]) == 2

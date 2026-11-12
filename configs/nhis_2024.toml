@@ -25,3 +25,23 @@ format = "csv_zip"
 structure = "respondent"
 url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHIS/2024/adult24csv.zip"
 documentation_url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2024/adult-summary.pdf"
+
+[harmonization]
+input_path = "../data/harmonized/nhis_2024.parquet"
+source_manifest = "../outputs/ingestion/nhis_2024/20261112T014033_4b746231/manifest.json"
+output_dir = "../data/standardized"
+report_dir = "../outputs/harmonization"
+dictionary_path = "../data/metadata/nhis_2024.json"
+rules_path = "harmonization/nhis_2024.toml"
+
+[[harmonization.documents]]
+component = "adult"
+path = "../data/raw/nhis_2024/documentation/Adult.sas"
+format = "nhis_sas"
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Program_Code/NHIS/2024/Adult.sas"
+
+[[harmonization.documents]]
+component = "adult"
+path = "../data/raw/nhis_2024/documentation/adult-codebook.pdf"
+format = "nhis_pdf"
+url = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2024/adult-codebook.pdf"

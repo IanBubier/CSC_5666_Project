@@ -1,4 +1,4 @@
-"""Survey source ingestion and validation; later research stages remain reserved."""
+"""Survey ingestion, variable documentation, and conservative harmonization."""
 
 import argparse
 import logging
@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     validate = commands.add_parser("validate-config", help="Validate configuration; does not read data")
     validate.add_argument("--config", type=Path, required=True)
-    run = commands.add_parser("run", help="Run a pipeline stage; ingestion is implemented")
+    run = commands.add_parser("run", help="Run ingestion or harmonization; later stages remain reserved")
     run.add_argument("stage", choices=STAGES)
     run.add_argument("--config", type=Path, required=True)
     for name in ("inspect-config", "list-components", "inventory", "download", "validate-source", "assemble", "export"):
@@ -37,8 +37,27 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--component", action="append")
     run.add_argument("--download", action="store_true")
     run.add_argument("--refresh", action="store_true")
+    for name in ("variable-dictionary", "inspect-variable", "validate-types", "missingness-report", "export-standardized"):
+        command = commands.add_parser(name)
+        command.add_argument("--config", type=Path, required=True)
+        if name == "inspect-variable":
+            command.add_argument("--variable", required=True)
+    compare = commands.add_parser("compare-schemas", help="Compare metadata only; never combine records")
+    compare.add_argument("--left", type=Path, required=True)
+    compare.add_argument("--right", type=Path, required=True)
+    compare.add_argument("--mappings", type=Path, help="TOML file containing [[mappings]]")
     args = parser.parse_args(argv)
     logging.basicConfig(level=args.log_level, format="%(levelname)s %(name)s: %(message)s")
+    if args.command == "compare-schemas":
+        from survey_ml.harmonization.schema import compare_schemas
+        import tomllib
+        try:
+            mappings = tomllib.loads(args.mappings.read_text(encoding="utf-8"))["mappings"] if args.mappings else None
+            print(json.dumps(compare_schemas(json.loads(args.left.read_text(encoding="utf-8")), json.loads(args.right.read_text(encoding="utf-8")), mappings), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Schema comparison failed: %s", exc)
+            return 2
     try:
         config = load_config(args.config)
     except ConfigurationError as exc:
@@ -47,9 +66,29 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "validate-config":
         print(f"Configuration valid: {args.config.resolve()}")
         return 0
-    if args.command == "run" and args.stage != "ingestion":
-        LOGGER.error("Stage '%s' is not implemented. Only ingestion is available.", args.stage)
+    if args.command == "run" and args.stage not in {"ingestion", "harmonization"}:
+        LOGGER.error("Stage '%s' is not implemented. Only ingestion and harmonization are available.", args.stage)
         return 2
+    if args.command in {"variable-dictionary", "inspect-variable", "validate-types", "missingness-report", "export-standardized"} or (args.command == "run" and args.stage == "harmonization"):
+        from survey_ml.harmonization.pipeline import generate_dictionary, run_harmonization
+        from survey_ml.harmonization.settings import stage2_settings
+        try:
+            if args.command == "variable-dictionary":
+                dictionary, path = generate_dictionary(config, args.config)
+                print(f"Dictionary: {len(dictionary['variables'])} variables; {path}")
+            elif args.command == "inspect-variable":
+                path = stage2_settings(config, args.config)["dictionary_path"]
+                dictionary = json.loads(path.read_text(encoding="utf-8"))
+                print(json.dumps(dictionary["variables"][args.variable], indent=2))
+            else:
+                if args.command == "run" and (args.download or args.refresh or args.component):
+                    raise ValueError("Stage 2 uses the complete Stage 1 table; ingestion-only flags are not supported")
+                manifest, path = run_harmonization(config, args.config, export=args.command in {"run", "export-standardized"})
+                print(f"{manifest['status']}: {path}")
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Stage 2: %s", exc)
+            return 2
     from survey_ml.ingestion.errors import IngestionError
     from survey_ml.ingestion.inventory import refresh_inventory
     from survey_ml.ingestion.pipeline import run_ingestion

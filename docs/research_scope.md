@@ -26,5 +26,11 @@ consume source-neutral contracts rather than import source loading functions.
 Two releases cannot establish broad classifier-selection generalization. Future
 design must define independent tasks, prevent leakage across related observations,
 and distinguish exploratory associations from external validation. Definitions of
-entropy, mutual information, discretization, equivalent variables, and noise–signal
+entropy, mutual information, discretization, equivalent variables, and noiseâ€“signal
 ratio remain future decisions.
+
+Stage 2 now adds source-specific documentation extraction and generic conservative
+standardization in separate outputs. It retains all respondents/variables and keeps
+uncertain meanings explicit. Stage 3 must address the limitations documented in
+harmonization.md, including the observed XPT zero-decoding artifact, before analytic
+use. No downstream research tasks are implemented.

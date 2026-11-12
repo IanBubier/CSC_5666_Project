@@ -38,4 +38,8 @@ def load_config(path: Path) -> dict:
         from survey_ml.ingestion.settings import ingestion_settings
 
         ingestion_settings(config, path)
+    if "harmonization" in config:
+        from survey_ml.harmonization.settings import stage2_settings
+
+        stage2_settings(config, path)
     return config

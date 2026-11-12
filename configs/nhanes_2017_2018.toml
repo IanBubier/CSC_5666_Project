@@ -81,3 +81,59 @@ format = "xpt"
 structure = "respondent"
 url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.xpt"
 documentation_url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.htm"
+
+[harmonization]
+input_path = "../data/harmonized/nhanes_2017_2018.parquet"
+source_manifest = "../outputs/ingestion/nhanes_2017_2018/20261112T014031_bd7fef67/manifest.json"
+output_dir = "../data/standardized"
+report_dir = "../outputs/harmonization"
+dictionary_path = "../data/metadata/nhanes_2017_2018.json"
+rules_path = "harmonization/nhanes_2017_2018.toml"
+
+[[harmonization.documents]]
+component = "DEMO_J"
+path = "../data/raw/nhanes_2017_2018/documentation/DEMO_J_DEMO_J.htm"
+format = "nhanes_html"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+
+[[harmonization.documents]]
+component = "MCQ_J"
+path = "../data/raw/nhanes_2017_2018/documentation/MCQ_J_MCQ_J.htm"
+format = "nhanes_html"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.htm"
+
+[[harmonization.documents]]
+component = "DIQ_J"
+path = "../data/raw/nhanes_2017_2018/documentation/DIQ_J_DIQ_J.htm"
+format = "nhanes_html"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DIQ_J.htm"
+
+[[harmonization.documents]]
+component = "BMX_J"
+path = "../data/raw/nhanes_2017_2018/documentation/BMX_J_BMX_J.htm"
+format = "nhanes_html"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BMX_J.htm"
+
+[[harmonization.documents]]
+component = "BPX_J"
+path = "../data/raw/nhanes_2017_2018/documentation/BPX_J_BPX_J.htm"
+format = "nhanes_html"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPX_J.htm"
+
+[[harmonization.documents]]
+component = "GHB_J"
+path = "../data/raw/nhanes_2017_2018/documentation/GHB_J_GHB_J.htm"
+format = "nhanes_html"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GHB_J.htm"
+
+[[harmonization.documents]]
+component = "GLU_J"
+path = "../data/raw/nhanes_2017_2018/documentation/GLU_J_GLU_J.htm"
+format = "nhanes_html"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/GLU_J.htm"
+
+[[harmonization.documents]]
+component = "TCHOL_J"
+path = "../data/raw/nhanes_2017_2018/documentation/TCHOL_J_TCHOL_J.htm"
+format = "nhanes_html"
+url = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/TCHOL_J.htm"
