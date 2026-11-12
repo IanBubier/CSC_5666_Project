@@ -1,4 +1,4 @@
-"""Small source-neutral contracts; no classification tasks are constructed."""
+"""Small source-neutral ingestion contracts and legacy classification protocol."""
 
 from dataclasses import dataclass, field
 from typing import Protocol
@@ -31,7 +31,7 @@ class SourceAdapter(Protocol):
 
 
 class ClassificationDataset(Protocol):
-    """Stage 3 contract only: no implementation, target choice, or transformation."""
+    """Backward-compatible protocol; concrete tasks live in classification.model."""
 
     X: pd.DataFrame
     y: pd.Series
@@ -39,3 +39,5 @@ class ClassificationDataset(Protocol):
     dataset_id: str
     provenance: dict
     groups: pd.Series | None
+    metadata: dict
+    splits: pd.Series

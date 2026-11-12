@@ -1,4 +1,4 @@
-"""Survey ingestion, variable documentation, and conservative harmonization."""
+"""Survey ingestion, harmonization, and auditable classification tasks."""
 
 import argparse
 import logging
@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     validate = commands.add_parser("validate-config", help="Validate configuration; does not read data")
     validate.add_argument("--config", type=Path, required=True)
-    run = commands.add_parser("run", help="Run ingestion or harmonization; later stages remain reserved")
+    run = commands.add_parser("run", help="Run ingestion, harmonization, or classification")
     run.add_argument("stage", choices=STAGES)
     run.add_argument("--config", type=Path, required=True)
     for name in ("inspect-config", "list-components", "inventory", "download", "validate-source", "assemble", "export"):
@@ -46,8 +46,16 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("--left", type=Path, required=True)
     compare.add_argument("--right", type=Path, required=True)
     compare.add_argument("--mappings", type=Path, help="TOML file containing [[mappings]]")
+    from survey_ml.classification.cli import COMMANDS, add_commands, execute
+    add_commands(commands)
     args = parser.parse_args(argv)
     logging.basicConfig(level=args.log_level, format="%(levelname)s %(name)s: %(message)s")
+    if args.command in COMMANDS or (args.command == "run" and args.stage == "classification"):
+        try:
+            return execute(args)
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Stage 3: %s", exc)
+            return 2
     if args.command == "compare-schemas":
         from survey_ml.harmonization.schema import compare_schemas
         import tomllib
@@ -66,8 +74,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "validate-config":
         print(f"Configuration valid: {args.config.resolve()}")
         return 0
-    if args.command == "run" and args.stage not in {"ingestion", "harmonization"}:
-        LOGGER.error("Stage '%s' is not implemented. Only ingestion and harmonization are available.", args.stage)
+    if args.command == "run" and args.stage not in {"ingestion", "harmonization", "classification"}:
+        LOGGER.error("Stage '%s' is not implemented. Only ingestion, harmonization, and classification are available.", args.stage)
         return 2
     if args.command in {"variable-dictionary", "inspect-variable", "validate-types", "missingness-report", "export-standardized"} or (args.command == "run" and args.stage == "harmonization"):
         from survey_ml.harmonization.pipeline import generate_dictionary, run_harmonization

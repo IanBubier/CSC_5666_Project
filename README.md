@@ -3,7 +3,10 @@
 Python 3.11+ project investigating dataset meta-features and classifier selection.
 Stage 1 implements ingestion, within-source assembly, validation, and Parquet
 storage for NHANES 2017â€“2018 and NHIS 2024. The surveys remain independent.
-No targets, imputation, meta-features, or models are implemented.
+Stages 2 and 3 now provide conservative standardization and two audited
+diabetes-history classification tasks. No new imputation, meta-feature extraction,
+or models are implemented. See [Stage 3 methodology](docs/classification.md) and
+[completion report](docs/stage3_completion.md).
 
 ## Installation
 
@@ -67,7 +70,7 @@ raw_dir/versions/SHA256/filename and used in that invocation; originals are neve
 overwritten. Ordinary later runs still use the original configured file. To adopt
 an archived version, use a reviewed config/raw_dir containing the intended inputs.
 
-Exit code 0 indicates success; 2 indicates a configuration/data error. Stages after harmonization
+Exit code 0 indicates success; 2 indicates a configuration/data error. Stages after classification
 remain unimplemented and return 2. --log-level DEBUG goes before the subcommand.
 Logs contain aggregate counts, not respondent records.
 
@@ -110,14 +113,15 @@ exclusion inventories accompany the catalogue reports.
 
 The project lives directly in this directory with the established src/survey_ml
 layout. Ingestion is separated into settings, I/O, validation, adapters, contracts,
-inventory, and orchestration. Other package directories remain reserved. Paths
+inventory, and orchestration. Harmonization and classification are separate packages;
+later-stage package directories remain reserved. Paths
 resolve relative to TOML config files. Data, generated outputs, environments, and
 caches are ignored by Git; small inventories, docs, configs, code, and tests are tracked.
 
 Follow [AGENTS.md](AGENTS.md). Routine tests use synthetic fixtures and no network.
-Two real-data tests are skipped by default; --run-integration checks local CDC files,
-exports, manifests, and checksums. The old ingestion-placeholder assertion was
-replaced by positive/negative ingestion checks; all later placeholder stages remain tested.
+Seven real-data tests are skipped by default; --run-integration checks local CDC files,
+exports, manifests, checksums and classification bundles. Activated-stage placeholder
+assertions were replaced with working positive/negative CLI checks; later stages remain tested.
 
 ## Stage 2: variable documentation and standardized tables
 
@@ -138,7 +142,45 @@ and audit reports under outputs/harmonization. No respondents or columns are rem
 Protected identifiers, release metadata, survey weights, and design fields remain
 unchanged. Unknown types/codes are retained and reported.
 
-**Before Stage 3:** the current Pandas XPT reader reproduces a tiny-value artifact
+**Unresolved source limitation:** the current Pandas XPT reader reproduces a tiny-value artifact
 when decoding a synthetic zero. Similar NHANES values are preserved and flagged;
 this needs a separately validated ingestion correction before relevant analyses.
-Do not treat 100% dictionary-entry coverage as complete scientific interpretation.
+Stage 3 avoids affected predictors and verifies retained adult ages without changing
+the inputs. Do not treat 100% dictionary-entry coverage as complete scientific interpretation.
+
+## Stage 3: reusable classification tasks
+
+The local validated bundles are `data/classification/nhanes_2017_2018_diabetes/`
+(5,393 rows, 47 predictors) and `data/classification/nhis_2024_diabetes/`
+(32,600 rows, 42 predictors). Both use reported diagnosis history and preserve
+missing predictors. Survey metadata, original target audits, groups and train/test
+membership are stored separately. Tasks remain independent of any classifier.
+
+```powershell
+.\.venv\Scripts\survey-ml.exe list-tasks
+.\.venv\Scripts\survey-ml.exe validate-task --config configs/classification/nhanes_2017_2018_diabetes.toml
+.\.venv\Scripts\survey-ml.exe task-summary --task-dir data/classification/nhanes_2017_2018_diabetes
+.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/classification/nhis_2024_diabetes
+.\.venv\Scripts\python.exe examples/inspect_classification.py
+.\.venv\Scripts\python.exe -m pytest --run-integration
+```
+
+On a fresh output location, construct one task using `build-task --config <task.toml>`
+or `run classification --config <task.toml>`, or all using
+`build-tasks --config-dir configs/classification`. Builds refuse existing bundle
+destinations; use a new output root for reproduction. `construct(path, export=False)`
+checks reproducibility in memory. Source manifest paths in configs pin the validated
+local Stage 2 runs; after reproducing earlier stages elsewhere, explicitly update
+those paths to the reviewed new manifest/dictionary snapshots.
+
+```python
+from survey_ml.classification import load_task
+task = load_task("data/classification/nhanes_2017_2018_diabetes")
+X_train, y_train = task.partition("train")
+feature_types, metadata = task.feature_types, task.metadata
+split_assignments = task.splits
+```
+
+Use training observations only for future classifier-selection meta-features.
+See [the handoff](docs/classification.md) for target definitions, leakage exclusions,
+group-aware splitting, survey limitations, adding tasks and external-data contracts.

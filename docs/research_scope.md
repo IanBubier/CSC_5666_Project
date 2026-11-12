@@ -18,10 +18,10 @@ Before Stage 2, review eligibility and measurement protocols in the cached dicti
 Weights, strata, clusters, and population scope require explicit analytic decisions.
 No population estimates or classifier-selection conclusions were produced.
 
-SourceDataset contains source records and provenance. ClassificationDataset is only
-a Protocol reserving X, y, feature_types, dataset_id, provenance, and optional groups
-for Stage 3. Nothing constructs a classification dataset now. Downstream code should
-consume source-neutral contracts rather than import source loading functions.
+SourceDataset contains source records and provenance. ClassificationTask now provides
+X, y, feature_types, metadata/provenance, groups, splits and audit tables. The legacy
+ClassificationDataset protocol remains compatible. Downstream code should consume
+the classification interface rather than import source loading functions.
 
 Two releases cannot establish broad classifier-selection generalization. Future
 design must define independent tasks, prevent leakage across related observations,
@@ -33,4 +33,7 @@ Stage 2 now adds source-specific documentation extraction and generic conservati
 standardization in separate outputs. It retains all respondents/variables and keeps
 uncertain meanings explicit. Stage 3 must address the limitations documented in
 harmonization.md, including the observed XPT zero-decoding artifact, before analytic
-use. No downstream research tasks are implemented.
+use. Stage 3 now constructs two reported diabetes-history tasks using reliable
+selected inputs, excluding affected predictors and verifying adult ages without
+repairing source values. See classification.md for restrictions and unresolved
+survey/temporal interpretation. Stages 4 and later remain unimplemented.

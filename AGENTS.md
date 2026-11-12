@@ -1,7 +1,7 @@
 # Development instructions
 
 This is a graduate research prototype studying whether information-theoretic
-dataset meta-features improve classifier selection. Stages 1–2 ingestion and conservative harmonization are implemented;
+dataset meta-features improve classifier selection. Stages 1–3 ingestion, conservative harmonization, and classification task construction are implemented;
 later research stages are not. Do not claim scientific results from ingestion,
 scaffolding, or placeholders.
 
@@ -35,3 +35,8 @@ scaffolding, or placeholders.
 - Keep raw data, derived datasets, environments, and generated outputs out of Git.
   Version small configs, source, tests, and methodology documentation. Freeze the
   resolved environment before scientific runs; dependency bounds alone are not a lock.
+- Stage 3 task bundles preserve Stage 2 predictors, missingness and full-source
+  target/exclusion audits. Never overwrite an existing task bundle. Reuse source-group
+  IDs for related tasks, and keep weights/design/identifiers outside X. Stage 4 must
+  consume the classification interface and use training partitions for classifier-selection
+  meta-features. The NHANES zero-decoding issue remains unresolved; no silent repair.
