@@ -14,8 +14,9 @@ stage completion reports are historical snapshots, not current output specificat
 This is a local Python program with two interfaces:
 
 - **Terminal commands (CLI):** prepare datasets, validate files, and inspect tasks.
-- **Python API:** import functions into a script or notebook and receive Pandas
-  tables for downstream research. No server or API key is required.
+- **Python API:** prepare datasets from configuration, or load validated Pandas
+  tables into a script or notebook for downstream research. No server or API key
+  is required.
 
 There is no graphical application. PyCharm can run the same commands or Python code.
 If you only need to develop meta-features or classifiers, install the package and
@@ -26,6 +27,8 @@ load a completed task; you do not need to rerun ingestion.
 | Install and run the project | [Set up your environment](#set-up-your-environment) |
 | Use the prepared datasets in Python | [Load a task through the Python API](#load-a-task-through-the-python-api) |
 | Rebuild datasets from raw files | [Run the complete preparation workflow](#run-the-complete-preparation-workflow) |
+| Prepare a dataset from Python | [Prepare and load a dataset from Python](#prepare-and-load-a-dataset-from-python) |
+| Find other available Python functions | [Python API reference](#python-api-reference) |
 | Implement the remaining research stages | [Teammate development guide](#teammate-development-guide) |
 | Run tests or diagnose a problem | [Check your work and troubleshoot](#check-your-work-and-troubleshoot) |
 
@@ -153,6 +156,41 @@ DataFrame edits or choosing the newest manifest heuristically. Each destination 
 `configs/`, and `workflow.json`. Repeat with new directories to verify reproducibility.
 Generated configs make the individual stage calls reviewable and repeatable.
 
+### Prepare and load a dataset from Python
+
+`survey_ml.workflow.run_pipeline()` is the preparation API used by the
+`run-pipeline` CLI command. It accepts two configuration paths and a fresh output
+directory. It returns a **workflow report dictionary and the path to
+`workflow.json`**, not a `ClassificationTask`. Load the saved task afterward:
+
+```python
+from pathlib import Path
+from survey_ml.workflow import run_pipeline
+from survey_ml.classification import load_task
+
+report, report_path = run_pipeline(
+    Path("configs/nhanes_2017_2018.toml"),
+    Path("configs/classification/nhanes_2017_2018_diabetes.toml"),
+    Path("data/reproductions/nhanes_python_run1"),
+)
+task = load_task(report["stages"]["classification"])
+X_train, y_train = task.partition("train")
+print(report["status"], report_path, X_train.shape)
+```
+
+The example requires the configured local raw files and documentation. It does
+not download missing inputs. The workflow validates source/task agreement,
+ingests data, harmonizes variables, constructs and reloads the task, and records
+the manifests linking those stages. Existing output roots are rejected. Failures
+after stage execution begins leave a failed `workflow.json`; errors during initial
+configuration checks can occur before a report exists. Use a new destination
+after correcting a failed run.
+
+For a teammate's CSV, use the same function with their source and task TOMLs.
+There is no automatic `prepare(csv_path)` API: variable meanings, missing codes,
+target mappings, eligibility and predictor choices require reviewed configuration.
+See [adding a source](#add-another-classification-task-or-source) below.
+
 ### Run an individual stage
 
 Individual-stage commands remain available. Stage 2 requires a successful Stage 1
@@ -173,6 +211,73 @@ exports may replace their configured derived files after validation; task bundle
 and `run-pipeline` destinations never overwrite existing artifacts. Prefer the full
 workflow for separate reproducible runs. Legacy `data/harmonized`, `data/standardized`
 and `data/classification` artifacts remain unchanged as historical records.
+
+## Python API reference
+
+The recommended entry points are `run_pipeline()` for preparation and the exports
+from `survey_ml.classification` for consumption. Other module-level functions
+below support individual stages when you need explicit control over their inputs
+and manifests. Internal parsing/building helpers are not a shortcut around those
+validation and provenance requirements.
+
+| Import location | Function or object | Behavior / return value |
+|---|---|---|
+| `survey_ml.workflow` | `run_pipeline(survey_path, task_path, output_dir)` | Runs Stages 1-3 into a new root; returns `(report, report_path)` |
+| `survey_ml.classification` | `list_tasks(config_dir="configs/classification")` | Lists configured IDs and artifact paths without loading datasets |
+| `survey_ml.classification` | `load_task_by_id(dataset_id, root=None, *, config_dir="configs/classification")` | Loads and validates a task using configuration or an explicit artifact parent directory |
+| `survey_ml.classification` | `load_task(directory)` | Loads and validates the task directory that directly contains `metadata.json` |
+| `survey_ml.classification` | `ClassificationTask` | Object containing X/y, types, splits, groups and audit/provenance metadata |
+| `ClassificationTask` instance | `task.validate()` | Checks in-memory task invariants; returns the task or raises an error |
+| `ClassificationTask` instance | `task.partition("train")` or `task.partition("test")` | Returns aligned copies of X/y for the saved partition; fits no preprocessing |
+| `survey_ml.config` | `load_config(path)` | Loads/validates a survey/source TOML and resolves its raw-data path |
+| `survey_ml.classification.settings` | `load_definition(path)` | Loads/validates a task TOML; returns `(config, resolved_paths)` |
+| `survey_ml.ingestion.pipeline` | `run_ingestion(config, config_path, *, action="export", components=None, download=False, refresh=False)` | Runs the selected ingestion action; returns `(manifest, manifest_path)` |
+| `survey_ml.harmonization.pipeline` | `generate_dictionary(config, config_path)` | Writes the variable dictionary; returns `(dictionary, dictionary_path)` |
+| `survey_ml.harmonization.pipeline` | `run_harmonization(config, config_path, *, export=True)` | Harmonizes against configured Stage 1 provenance; returns `(manifest, manifest_path)` |
+| `survey_ml.classification.pipeline` | `construct(path, *, export=True)` | Builds a validated task from a task TOML and Stage 2 artifacts; returns `ClassificationTask`; saves by default |
+| `survey_ml.classification.storage` | `save_task(task, directory)` | Validates and saves a task to a new directory; returns that directory's path |
+
+For example, load a shared bundle without a task configuration lookup:
+
+```python
+from survey_ml.classification import load_task, TaskError
+
+try:
+    task = load_task(
+        "data/verification/nhis_final_a/classification/nhis_2024_diabetes"
+    )
+    task.validate()  # Loading already validates; useful again after in-memory edits.
+except TaskError as exc:
+    raise SystemExit(f"Cannot use this task: {exc}")
+```
+
+`load_task()` verifies saved-file checksums; `task.validate()` checks the current
+in-memory object and does not reread those files. Avoid constructing
+`ClassificationTask` manually for raw inputs: the preparation pipeline supplies
+the required audits, metadata and provenance.
+
+To rebuild only a task from already prepared inputs, call
+`construct(Path("configs/classification/my_task.toml"))` from
+`survey_ml.classification.pipeline`. That configuration must reference matching
+Stage 2 artifacts and a successful manifest. `export=False` constructs and
+validates without saving a task bundle. Saving separately requires importing
+`save_task` from its storage module; it is not a package-level export.
+
+Individual ingestion/harmonization calls take a configuration returned by
+`load_config(path)` **and that same configuration path**. Paths inside TOMLs are
+resolved relative to their configuration files; paths passed directly by the
+caller are relative to the current working directory unless absolute. The
+individual-stage APIs do not automatically update downstream manifest references.
+Prefer `run_pipeline()` when executing all stages together.
+
+Configuration failures use `ConfigurationError` from `survey_ml.config`;
+ingestion failures use `IngestionError` from `survey_ml.ingestion.errors`; task
+failures use `TaskError` from `survey_ml.classification`. These derive from
+`ValueError`. Python callers should also account for filesystem `OSError`s and
+other validation `ValueError`s; errors are raised rather than returned as CLI
+exit codes. The workflow re-raises stage failures. For application-level logging,
+configure Python's `logging` module in your calling script; the CLI configures
+logging itself. Do not log respondent-level data.
 
 ## Find and inspect the current datasets
 
@@ -208,6 +313,11 @@ The similarly named folders under `data/classification/` are historical outputs.
 The following three packages currently contain only placeholder `__init__.py`
 files. They do not yet calculate meta-features, train classifiers, or fit
 meta-classifiers. Paths in this table are relative to the project root.
+
+Preparation and task loading are usable today. Downstream table builders, result
+schemas/writers, model evaluation, meta-level splitting and CLI execution for the
+three remaining stages still need implementation and tests. The APIs above do
+not perform any of these research calculations.
 
 | Directory | Teammate responsibility | Expected inputs and outputs |
 |---|---|---|
@@ -292,6 +402,32 @@ inventory, `variable_json` documentation and semantic-type rules. No survey iden
 weight or joins are required. The legacy `release` key denotes a dataset version,
 not a required survey cycle. The complete synthetic CLI example is exercised by
 `tests/test_verification.py`; see [the audit guide](docs/verification_report.md).
+
+For a new CSV, prepare these inputs before calling `run_pipeline()`:
+
+1. Preserve the original CSV and create an inventory identifying its single
+   respondent-level component. Use `tabular_csv` as the adapter name and a stable
+   dataset version in `release`; downloads and supplemental joins are unsupported
+   for this adapter.
+2. Provide a `variable_json` dictionary with a `variables` object keyed by column
+   name. Each entry needs `label`, `description`, `eligibility`, and a `responses`
+   list of string `code`/`label` pairs (an empty list is allowed where appropriate).
+   Supply justified semantic typing and missing-value rules rather than assuming
+   numeric storage means a continuous measurement.
+3. Create the source TOML with `[survey]`, `[experiment]`, `[ingestion]`, and
+   `[harmonization]` settings referencing the CSV, inventory, dictionary and rules.
+4. Create the task TOML with source identity, target mappings, eligibility where
+   applicable, reviewed predictors, split settings, and a distinct dataset ID.
+5. Run the preparation API or CLI into a fresh directory, inspect its validation
+   reports and exclusion counts, then load the task through the same API used for
+   NHANES and NHIS.
+
+The `csv_workflow` fixture and
+`test_unrelated_csv_entire_public_cli_pipeline` in
+[tests/test_verification.py](tests/test_verification.py) provide a complete working
+configuration example. They use synthetic data for demonstration, not scientific
+variable definitions to copy blindly. There is no interactive configuration wizard
+or inference of medical meanings from column names.
 
 ## Check your work and troubleshoot
 
