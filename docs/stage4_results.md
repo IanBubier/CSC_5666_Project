@@ -46,6 +46,48 @@ represented as a category.
 | NHANES 2017-2018 | 0.012592 | 0.098059 | 0.058926 | 0.066530 | 0.020197 | 0.640243 | 1.852483 | 0.022787 |
 | NHIS 2024 | 0.009791 | 0.059816 | 0.019326 | 0.019091 | 0.009556 | 0.511183 | 1.164294 | 0.024108 |
 
+## Descriptive interpretation of meta-features
+
+These values describe the selected predictors and observed labels in these
+training partitions. They do not establish causal relationships, clinical
+importance, or a general reason that one classifier should win on other surveys.
+The predictor sets, populations, coding schemes and target wording differ between
+the two tasks, so cross-task comparisons are exploratory.
+
+- **Feature-target mutual information:** NHANES has higher mean (0.012592 bits)
+  and maximum (0.098059 bits) feature-target MI than NHIS (0.009791 and 0.059816
+  bits). Under this discretization, the selected NHANES features show more average
+  and strongest-single-feature association with the reported-history label. These
+  are associations, not effect sizes or evidence of temporal prediction.
+- **Pairwise feature mutual information:** NHANES has substantially higher mean
+  pairwise MI (0.058926 versus 0.019326 bits), indicating more dependence or
+  redundant information among its selected, discretized predictors. This is
+  compatible with its overlapping examination and questionnaire measures; it does
+  not identify which specific variables are redundant.
+- **Conditional feature MI given the target:** The corresponding NHANES value is
+  also higher (0.066530 versus 0.019091 bits). Thus, more of its predictor-pair
+  dependence remains after conditioning on the observed target label. This is a
+  descriptive dependence measure, not a test of conditional independence.
+- **Conditional feature-target MI:** NHANES has higher mean `I(X_i; y | X_j)`
+  (0.020197 versus 0.009556 bits), suggesting that, on average, one selected
+  feature retains more label-associated information after another selected feature
+  is accounted for. It is not a measure of a feature's causal or incremental
+  clinical value.
+- **Target entropy:** NHIS has lower target entropy (0.511183 versus 0.640243
+  bits), consistent with its more imbalanced retained target distribution: 11.4%
+  yes versus 16.2% yes for NHANES. Entropy here measures label uncertainty, not
+  dataset difficulty by itself.
+- **Mean feature entropy:** NHANES has greater mean feature entropy (1.852483
+  versus 1.164294 bits), meaning more marginal variation across the selected,
+  discretized feature values. Differences in coding, category counts and
+  discretization contribute to this quantity, so it is not a direct measure of
+  data quality or information content.
+- **Class-conditional Jensen-Shannon divergence:** NHIS is slightly higher
+  (0.024108 versus 0.022787 bits), which means that its feature distributions are
+  marginally more separated between the two observed target classes on average.
+  The small difference should not be interpreted as a classifier-performance
+  explanation, particularly because the feature sets differ.
+
 ## Logistic selector status
 
 The selector was correctly not fitted: binary logistic regression needs examples
