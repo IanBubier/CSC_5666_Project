@@ -1,9 +1,10 @@
 # Development instructions
 
 This is a graduate research prototype studying whether information-theoretic
-dataset meta-features improve classifier selection. Stages 1–3 ingestion, conservative harmonization, and classification task construction are implemented;
-later research stages are not. Do not claim scientific results from ingestion,
-scaffolding, or placeholders.
+dataset meta-features improve classifier selection. Stages 1–3 ingestion, conservative
+harmonization, and classification task construction are implemented. Stage 4 has a
+limited information-theoretic/RF/GaussianNB/logistic-selector prototype. Do not
+claim scientific results from scaffolding or selector generalization from in-sample fits.
 
 - Keep ingestion, harmonization, classification, metafeatures, benchmarking, and
   meta_selection modular. Put reusable code in src/survey_ml; keep CLI code thin.
@@ -41,4 +42,13 @@ scaffolding, or placeholders.
   consume the classification interface and use training partitions for classifier-selection
   meta-features. The audited reader corrects only byte-verified XPT numeric zeros;
   never round arbitrary tiny values. Preserve legacy artifacts and regenerate into
-  separate directories. Our implementation responsibility ends at Stage 3.
+  separate directories. Stage 4 maintenance must preserve the Stage 1–3 interface
+  and all existing source/task artifacts.
+- Stage 4 discretization must preserve equal-value ties and missingness, independent
+  of row order. Keep known respondent groups together in cross-validation and fail
+  explicitly when the requested folds are infeasible. Require complete one-to-one
+  task/fold matching between descriptors and classifier results.
+- Save Stage 4 fold assignments, effective settings, input/output checksums, code
+  hashes, Git revision/dirty status and installed dependency versions. Treat earlier
+  prototype results as historical after numerical corrections; regenerate into a
+  new directory before making updated claims.

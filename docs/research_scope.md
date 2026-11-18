@@ -25,8 +25,9 @@ the classification interface rather than import source loading functions.
 
 Two releases cannot establish broad classifier-selection generalization. Future
 design must define independent tasks, prevent leakage across related observations,
-and distinguish exploratory associations from external validation. Definitions of
-entropy, mutual information, discretization, equivalent variables, and noiseâ€“signal
+and distinguish exploratory associations from external validation. The Stage 4
+prototype defines entropy, mutual information and discretization in
+[its methodology](stage4_prototype.md). Equivalent variables and noise–signal
 ratio remain future decisions.
 
 Stages 2 and 3 now provide conservative standardization and two reported
@@ -34,5 +35,8 @@ diabetes-history classification tasks. The functional audit verified byte-level
 XPT zero correction in regenerated outputs and reviewed the NHIS age/sleep types.
 Legacy artifacts remain unchanged. A minimal local CSV adapter and documented
 single-command workflow demonstrate source independence. Scientific restrictions
-and provenance are described in verification_report.md. Our implementation scope
-ends at Stage 3; all meta-features and modeling belong to downstream teammates.
+and provenance are described in verification_report.md. The downstream Stage 4
+prototype now computes eight information-theoretic descriptors and benchmarks
+Random Forest/GaussianNB, with an optional in-sample logistic selector. Its historical
+numerical report predates correctness fixes and requires regeneration before reuse.
+Independent meta-level evaluation and evidence of improved selection remain future work.

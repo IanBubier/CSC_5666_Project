@@ -8,12 +8,13 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import average_precision_score, balanced_accuracy_score, roc_auc_score
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.naive_bayes import GaussianNB
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from survey_ml.metafeatures import calculate
+from survey_ml.metafeatures.core import validate_feature_types
 
 
 class BenchmarkError(ValueError):
@@ -24,6 +25,7 @@ NUMERIC_TYPES = {"continuous", "discrete", "ordinal"}
 
 
 def _preprocessor(X: pd.DataFrame, feature_types: dict[str, str], *, scale: bool):
+    validate_feature_types(X, feature_types)
     numeric = [name for name in X if feature_types[name] in NUMERIC_TYPES]
     categorical = [name for name in X if name not in numeric]
     transformers = []
@@ -54,18 +56,82 @@ def _estimator(name: str, X: pd.DataFrame, feature_types: dict[str, str], seed: 
     raise BenchmarkError(f"Unknown classifier: {name}")
 
 
-def benchmark_task(task, *, folds: int = 5, seed: int = 42) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Cross-validate RF and GaussianNB inside a task's saved training partition.
+def _require_binary(y):
+    if y.isna().any() or y.nunique() != 2:
+        raise BenchmarkError("Prototype benchmarking requires exactly two nonmissing target classes")
 
-    Returns one fold-level row per classifier plus one descriptor row per fold.
-    No saved test observations are accessed.
-    """
-    X, y = task.partition("train")
+
+def _binary_metrics(estimator, X, y):
+    """Use the larger encoded class consistently for probability-based metrics."""
+    _require_binary(y)
+    classes = estimator.classes_
+    if len(classes) != 2 or set(classes) != set(y.unique()):
+        raise BenchmarkError("Evaluation target classes differ from fitted classifier classes")
+    positive = classes[1]
+    probabilities = estimator.predict_proba(X)[:, 1]
+    binary_target = y.eq(positive)
+    return {
+        "positive_label": positive.item() if isinstance(positive, np.generic) else positive,
+        "roc_auc": roc_auc_score(binary_target, probabilities),
+        "average_precision": average_precision_score(binary_target, probabilities),
+        "balanced_accuracy": balanced_accuracy_score(y, estimator.predict(X)),
+    }
+
+
+def _fold_plan(task, X, y, folds, seed):
+    """Validate all folds before fitting; retain one validation-fold ID per row."""
     if type(folds) is not int or folds < 2 or y.value_counts().min() < folds:
         raise BenchmarkError("Each training class needs at least the requested number of folds")
-    splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+    if type(seed) is not int or not 0 <= seed <= 2**32 - 1 - folds:
+        raise BenchmarkError("Seed must be an integer allowing valid seed + fold values")
+    groups = task.groups.loc[X.index] if task.groups is not None else None
+    grouped = groups is not None and groups.duplicated().any()
+    if grouped:
+        if any(groups.loc[y == label].nunique() < folds for label in y.unique()):
+            raise BenchmarkError("Each class needs at least folds distinct training groups; reduce folds or revise the task")
+        splitter = StratifiedGroupKFold(n_splits=folds, shuffle=True, random_state=seed)
+        plan = list(splitter.split(X, y, groups))
+    else:
+        splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+        plan = list(splitter.split(X, y))
+    validation_fold = np.zeros(len(X), dtype=int)
+    classes = set(y.unique())
+    for fold, (fit, validation) in enumerate(plan, start=1):
+        if set(y.iloc[fit]) != classes or set(y.iloc[validation]) != classes:
+            raise BenchmarkError("A cross-validation fold lacks a class; reduce folds or revise grouping (no ungrouped fallback)")
+        if np.intersect1d(fit, validation).size or validation_fold[validation].any():
+            raise BenchmarkError("Cross-validation observations overlap")
+        if groups is not None and set(groups.iloc[fit]) & set(groups.iloc[validation]):
+            raise BenchmarkError("A respondent group crosses cross-validation partitions")
+        validation_fold[validation] = fold
+    if not validation_fold.all():
+        raise BenchmarkError("Cross-validation does not cover all training observations")
+    assignments = pd.DataFrame({
+        "dataset_id": task.dataset_id,
+        "source_group_id": task.metadata["source_group_id"],
+        "observation_id": X.index,
+        "validation_fold": validation_fold,
+        "splitter": type(splitter).__name__,
+    })
+    if groups is not None:
+        assignments["group_id"] = groups.to_numpy()
+    return plan, assignments
+
+
+def benchmark_task(task, *, folds: int = 5, seed: int = 42, return_assignments: bool = False):
+    """Cross-validate RF and GaussianNB inside a task's saved training partition.
+
+    Returns performance and descriptor DataFrames. With return_assignments=True,
+    returns a third DataFrame recording each training observation's validation
+    fold; its complement is the fitting set. Repeated groups stay together.
+    No saved test observations are used in fitting, scoring or descriptors.
+    """
+    X, y = task.partition("train")
+    _require_binary(y)
+    validate_feature_types(X, task.feature_types)
+    plan, assignments = _fold_plan(task, X, y, folds, seed)
     performances, descriptors = [], []
-    for fold, (fit_positions, validation_positions) in enumerate(splitter.split(X, y), start=1):
+    for fold, (fit_positions, validation_positions) in enumerate(plan, start=1):
         X_fit, X_validation = X.iloc[fit_positions], X.iloc[validation_positions]
         y_fit, y_validation = y.iloc[fit_positions], y.iloc[validation_positions]
         meta = calculate(X_fit, y_fit, task.feature_types)
@@ -74,24 +140,20 @@ def benchmark_task(task, *, folds: int = 5, seed: int = 42) -> tuple[pd.DataFram
         for name in ("random_forest", "gaussian_nb"):
             estimator = _estimator(name, X_fit, task.feature_types, seed + fold)
             estimator.fit(X_fit, y_fit)
-            probabilities = estimator.predict_proba(X_validation)[:, 1]
-            predictions = estimator.predict(X_validation)
             performances.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["definition"]["source"]["source_group_id"],
-                                 "fold": fold, "classifier": name, "roc_auc": roc_auc_score(y_validation, probabilities),
-                                 "average_precision": average_precision_score(y_validation, probabilities),
-                                 "balanced_accuracy": balanced_accuracy_score(y_validation, predictions),
+                                 "fold": fold, "classifier": name, **_binary_metrics(estimator, X_validation, y_validation),
                                  "validation_rows": len(X_validation)})
-    return pd.DataFrame(performances), pd.DataFrame(descriptors)
+    result = (pd.DataFrame(performances), pd.DataFrame(descriptors))
+    return (*result, assignments) if return_assignments else result
 
 
 def evaluate_test(task, classifier: str, *, seed: int = 42) -> dict:
     """Fit once on all saved training data and evaluate one pre-specified classifier."""
     X_train, y_train = task.partition("train")
     X_test, y_test = task.partition("test")
+    _require_binary(y_train)
+    _require_binary(y_test)
     estimator = _estimator(classifier, X_train, task.feature_types, seed)
     estimator.fit(X_train, y_train)
-    probabilities = estimator.predict_proba(X_test)[:, 1]
-    predictions = estimator.predict(X_test)
     return {"dataset_id": task.dataset_id, "classifier": classifier, "test_rows": len(X_test),
-            "roc_auc": roc_auc_score(y_test, probabilities), "average_precision": average_precision_score(y_test, probabilities),
-            "balanced_accuracy": balanced_accuracy_score(y_test, predictions)}
+            **_binary_metrics(estimator, X_test, y_test)}

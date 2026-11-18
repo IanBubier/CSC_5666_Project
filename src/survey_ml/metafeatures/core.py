@@ -13,6 +13,17 @@ class MetaFeatureError(ValueError):
     """A descriptor cannot be defined from the supplied data."""
 
 
+SUPPORTED_TYPES = frozenset({"continuous", "discrete", "binary", "nominal", "ordinal"})
+
+
+def validate_feature_types(X, feature_types):
+    """Require reviewed predictor types; never guess from an unknown type name."""
+    if not isinstance(feature_types, dict) or set(X.columns) != set(feature_types):
+        raise MetaFeatureError("Feature metadata must cover X columns exactly")
+    if any(not isinstance(kind, str) or kind not in SUPPORTED_TYPES for kind in feature_types.values()):
+        raise MetaFeatureError("Unsupported or unresolved feature type; use continuous, discrete, binary, nominal or ordinal")
+
+
 def _entropy(values):
     probabilities = values.value_counts(dropna=False, normalize=True)
     return float(-(probabilities * np.log2(probabilities)).sum())
@@ -27,32 +38,38 @@ def _conditional_mi(left, right, given):
 
 
 def _discretize(series, semantic_type, bins):
-    """Quantile-bin continuous values and make missingness a named category."""
+    """Bin by observed-value quantiles, preserving ties and missingness."""
     if semantic_type == "continuous":
         observed = pd.to_numeric(series, errors="raise")
         distinct = observed.dropna().nunique()
         if distinct > 1:
-            encoded = pd.qcut(observed.rank(method="first"), q=min(bins, distinct), labels=False).astype("Int64")
+            encoded = pd.qcut(observed, q=min(bins, distinct), labels=False,
+                              duplicates="drop").astype("Int64")
         else:
-            encoded = pd.Series(0, index=series.index, dtype="Int64")
+            encoded = pd.Series(pd.NA, index=series.index, dtype="Int64")
+            encoded.loc[observed.notna()] = 0
     else:
         encoded = series.astype("string")
-    return encoded.astype("string").fillna("__MISSING__")
+    # Prefix observed categories so a literal '__MISSING__' value remains distinct.
+    return ("value:" + encoded.astype("string")).fillna("__MISSING__")
 
 
 def calculate(X: pd.DataFrame, y: pd.Series, feature_types: dict[str, str], *, continuous_bins: int = 10) -> dict[str, float]:
     """Calculate requested descriptors in bits from one training partition.
 
-    Missingness is an explicit category. Continuous variables use equal-frequency
-    bins defined only on this input. Pairwise descriptors use unordered feature
+    Missingness is an explicit category. Continuous variables use observed-value
+    quantile bins defined only on this input; duplicate boundaries are dropped,
+    so ties can yield fewer bins and unequal frequencies. Pairwise descriptors use unordered feature
     pairs; conditional feature-target MI averages I(X_i; y | X_j) over ordered
     feature pairs.
     """
-    if not X.index.equals(y.index) or X.empty or len(X.columns) < 2:
+    if (not X.index.equals(y.index) or not X.index.is_unique or not X.columns.is_unique
+            or X.empty or len(X.columns) < 2):
         raise MetaFeatureError("Meta-features require aligned nonempty X with at least two predictors")
     if y.isna().any() or y.nunique() != 2:
         raise MetaFeatureError("Prototype meta-features require a binary, nonmissing target")
-    if set(X.columns) != set(feature_types) or type(continuous_bins) is not int or continuous_bins < 2:
+    validate_feature_types(X, feature_types)
+    if type(continuous_bins) is not int or continuous_bins < 2:
         raise MetaFeatureError("Invalid feature metadata or continuous_bins")
     discrete = {name: _discretize(X[name], feature_types[name], continuous_bins) for name in X}
     target = y.astype("string")

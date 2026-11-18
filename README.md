@@ -1,9 +1,10 @@
 # Survey ML research pipeline
 
 Python 3.11+ pipeline for graduate research on dataset characteristics and classifier
-selection. Our implementation responsibility ends at **Stage 3**: ingestion,
-documentation/harmonization, and reusable classification tasks. Meta-features,
-classifiers and meta-models belong to other team members and are not implemented.
+selection. **Stages 1–3** provide ingestion, documentation/harmonization, and reusable
+classification tasks. A limited **Stage 4 prototype** adds eight information-theoretic
+descriptors, Random Forest/GaussianNB benchmarking, and an optional in-sample logistic
+selector. It does not establish whether meta-features improve classifier selection.
 
 See the [functional verification report](docs/verification_report.md) for evidence,
 defects corrected, dataset inventory and remaining scientific limitations. Earlier
@@ -323,14 +324,43 @@ With completed task bundles available locally, run it into a new output director
 .\.venv\Scripts\survey-ml.exe run-prototype --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes --output-dir outputs/prototype_run1
 ```
 
-It writes fold performance, fold-local meta-features, test performance for both
-pre-specified base classifiers, and logistic-selector records when the observed
-fold winners contain both classes. It never overwrites an existing result folder.
+It writes fold performance, fold-local meta-features, exact cross-validation
+assignments, test performance for both pre-specified base classifiers, and
+logistic-selector records when the observed fold winners contain both classes.
+It never overwrites an existing result folder. Repeated respondent groups stay
+together within cross-validation. See [Stage 4 methodology](docs/stage4_prototype.md)
+for the corrected discretization and reproducibility contract. The
+[correction report](docs/stage4_corrections.md) records the passing tests and fresh
+two-survey run. Earlier numbers in [the historical results](docs/stage4_results.md)
+predate these fixes and should not be used as the current descriptor results.
 
-Preparation and task loading are usable today. Downstream table builders, result
-schemas/writers, model evaluation, meta-level splitting and CLI execution for the
-three remaining stages still need implementation and tests. The APIs above do
-not perform any of these research calculations.
+Preparation, task loading and the prototype's result writers/evaluation are usable
+today. Remaining work includes simple/statistical descriptors, equivalent number
+of variables, noise–signal ratio, configurable classifier experiments, persisted
+selector models, independent source-group-aware meta-level evaluation and comparisons
+against selection baselines. The existing selector only reports in-sample predictions.
+
+The Stage 4 Python APIs are:
+
+| Import location | Function | Return value |
+|---|---|---|
+| `survey_ml.metafeatures` | `calculate(X, y, feature_types, continuous_bins=10)` | Eight named descriptors; requires a binary target and at least two predictors |
+| `survey_ml.benchmarking` | `benchmark_task(task, folds=5, seed=42)` | Performance and descriptor DataFrames; `return_assignments=True` adds a third fold-assignment DataFrame |
+| `survey_ml.benchmarking` | `evaluate_test(task, classifier, seed=42)` | Held-out metrics for one pre-specified classifier |
+| `survey_ml.meta_selection` | `build_examples(performance, descriptors)` | Fully matched task/fold records with ROC-AUC winner labels; rejects invalid inputs and exact ties |
+| `survey_ml.meta_selection` | `fit_logistic_selector(examples)` | Fitted pipeline and explicitly in-sample predictions; requires both winner classes |
+| `survey_ml.prototype` | `run(task_directories, output_dir, folds=5, seed=42)` | Runs/saves the complete prototype and returns its metadata dictionary |
+
+Pass optional arguments by keyword. Example: `calculate(X_train, y_train,
+task.feature_types)` uses the task API shown earlier. For an end-to-end run, pass
+complete task-bundle directory paths to `run()`, just as with CLI `--task-dir`.
+No Stage 4 calculation is implicitly performed by `run_pipeline()`.
+
+Stage 4 requires reviewed predictor types (`continuous`, `discrete`, `binary`,
+`nominal`, `ordinal`) and binary targets. The larger encoded target label is the
+positive class for both ROC-AUC and average precision; the result tables and
+version 3 metadata record that label. Define the target mapping intentionally.
+Source-group equality compares identifier values rather than Pandas string dtypes.
 
 | Directory | Teammate responsibility | Expected inputs and outputs |
 |---|---|---|
@@ -349,8 +379,8 @@ the **parent `src/survey_ml/` directory**, not inside `metafeatures/`:
 - `__main__.py` enables `python -m survey_ml`.
 - `cli.py` routes terminal commands. It recognizes the future stage names
   `metafeatures`, `benchmarking`, and `meta-selection`, but currently rejects them
-  as unimplemented. Add dispatch when a stage is ready, keeping calculations in
-  its package.
+  as unimplemented. The combined prototype is available through `run-prototype`;
+  separate stage command dispatch remains future work.
 - `config.py` handles existing configuration loading/validation. Add explicit
   validation for new experiment settings as needed.
 - `workflow.py` currently coordinates only Stages 1-3. Downstream orchestration
@@ -372,8 +402,9 @@ the **parent `src/survey_ml/` directory**, not inside `metafeatures/`:
 
 Suggested output locations are `data/meta_features/` for descriptor tables and
 `outputs/` for evaluation results, reports and model artifacts. These are generated
-files and remain outside Git. `data/meta_features/.gitkeep` only preserves an empty
-directory; there is no implemented meta-feature table writer yet.
+files and remain outside Git. `data/meta_features/.gitkeep` preserves the planned
+general output directory. The prototype currently writes `fold_metafeatures.parquet`
+inside its chosen output directory instead.
 
 ### Agree on the downstream data contract
 
@@ -387,7 +418,8 @@ Agree on identifiers that join descriptors to performance results: dataset ID,
 source-group ID, input artifact identity, experiment ID and partition/fold. Record
 descriptor definitions/settings and undefined-value reasons. Classifier results
 also need estimator settings, evaluation metrics, fold scores and failures. These
-are proposed contracts for teammates to implement, not existing APIs.
+are requirements for general experiment extensions. The current prototype implements
+a narrower task/fold contract with exact key matching and versioned run metadata.
 
 For information-theoretic descriptors, define entropy bases, discretization,
 missingness, equivalent-number-of-variables and noise-signal conventions explicitly.
@@ -466,7 +498,7 @@ Logs contain aggregate information, not respondent records. Error cases exit non
 | Task/configuration not found | Run from the project root or supply explicit paths; task data are not included in Git. |
 | Output directory already exists | Choose a fresh run directory. Preserve prior bundles for comparison. |
 | Task checksum mismatch | Restore or reproduce the complete bundle; do not edit checksums to accept changed files. |
-| A later stage says "not implemented" | Implement and connect the relevant teammate package; its directory is currently a placeholder. |
+| A later stage says "not implemented" | Use `run-prototype` for the implemented Stage 4 workflow; separate `run metafeatures`, `run benchmarking`, and `run meta-selection` dispatch is not implemented. |
 
 ## Scientific scope and further reading
 

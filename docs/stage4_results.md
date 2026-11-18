@@ -1,5 +1,19 @@
 # Stage 4 prototype results
 
+**Historical, superseded implementation:** the values below were produced before
+the Stage 4 correctness fixes. The original discretizer could split equal values
+by row order and erase missingness for constant continuous variables; inner
+cross-validation also ignored repeated groups. Do not use these numbers as current
+validated results or as evidence for the interpretations below. Preserve the
+original report/artifacts for audit and regenerate into a new output directory
+using the [current methodology](stage4_prototype.md). No corrected numerical
+results have been substituted here. The referenced original run artifacts were
+not available in the checkout during the review.
+
+A fresh corrected run has now completed; see the
+[correction and verification report](stage4_corrections.md) for its verified
+aggregate results. This document retains the original report for historical audit.
+
 This is an aggregate summary of the local prototype run. Its source artifacts
 remain local under `outputs/prototype_run1/` and are intentionally excluded from
 Git. The run used the two separately prepared diabetes-history tasks, the saved
