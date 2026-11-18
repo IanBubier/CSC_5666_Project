@@ -310,9 +310,22 @@ The similarly named folders under `data/classification/` are historical outputs.
 
 ### Where to implement remaining functionality
 
-The following three packages currently contain only placeholder `__init__.py`
-files. They do not yet calculate meta-features, train classifiers, or fit
-meta-classifiers. Paths in this table are relative to the project root.
+The Stage 4 prototype now benchmarks Random Forest and GaussianNB, calculates
+the documented information-theoretic descriptors on fold-training data, and can
+fit a logistic selector from the resulting fold-level records. Its results are a
+working pipeline demonstration, not evidence of selector generalization: the two
+available source groups are insufficient for that claim. Paths in this table are
+relative to the project root.
+
+With completed task bundles available locally, run it into a new output directory:
+
+```powershell
+.\.venv\Scripts\survey-ml.exe run-prototype --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes --output-dir outputs/prototype_run1
+```
+
+It writes fold performance, fold-local meta-features, test performance for both
+pre-specified base classifiers, and logistic-selector records when the observed
+fold winners contain both classes. It never overwrites an existing result folder.
 
 Preparation and task loading are usable today. Downstream table builders, result
 schemas/writers, model evaluation, meta-level splitting and CLI execution for the
@@ -321,9 +334,9 @@ not perform any of these research calculations.
 
 | Directory | Teammate responsibility | Expected inputs and outputs |
 |---|---|---|
-| `src/survey_ml/metafeatures/` | Simple, statistical and information-theoretic descriptors | Training X/y and feature types -> named descriptor values with calculation metadata |
-| `src/survey_ml/benchmarking/` | Classifier preprocessing, training and evaluation | Classification tasks and experiment settings -> comparable performance results |
-| `src/survey_ml/meta_selection/` | Meta-learning dataset construction and classifier selection/ranking | Task descriptors plus classifier results -> meta-model and evaluation results |
+| `src/survey_ml/metafeatures/` | Information-theoretic descriptors | Training fold X/y and feature types -> named descriptor values |
+| `src/survey_ml/benchmarking/` | Random Forest/GaussianNB training and evaluation | Classification tasks -> fold-level comparable performance results |
+| `src/survey_ml/meta_selection/` | Logistic prototype selector | Task-fold descriptors plus classifier results -> selector examples/predictions |
 
 The upstream packages `ingestion/`, `harmonization/`, and `classification/` are
 implemented. Consume their public classification interface rather than duplicating

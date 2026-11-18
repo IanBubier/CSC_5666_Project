@@ -46,6 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     compare.add_argument("--left", type=Path, required=True)
     compare.add_argument("--right", type=Path, required=True)
     compare.add_argument("--mappings", type=Path, help="TOML file containing [[mappings]]")
+    prototype = commands.add_parser("run-prototype", help="Benchmark Random Forest/GaussianNB and build the prototype selector")
+    prototype.add_argument("--task-dir", type=Path, action="append", required=True)
+    prototype.add_argument("--output-dir", type=Path, required=True)
+    prototype.add_argument("--folds", type=int, default=5)
+    prototype.add_argument("--seed", type=int, default=42)
     from survey_ml.classification.cli import COMMANDS, add_commands, execute
     add_commands(commands)
     workflow = commands.add_parser("run-pipeline", help="Run Stages 1-3 from local sources into a fresh directory")
@@ -62,6 +67,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Workflow: %s", exc)
+            return 2
+    if args.command == "run-prototype":
+        from survey_ml.prototype import run
+        try:
+            print(json.dumps(run(args.task_dir, args.output_dir, folds=args.folds, seed=args.seed), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Stage 4 prototype: %s", exc)
             return 2
     if args.command in COMMANDS or (args.command == "run" and args.stage == "classification"):
         try:
