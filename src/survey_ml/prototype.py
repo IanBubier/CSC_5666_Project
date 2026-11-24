@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from datetime import datetime, timezone
 from importlib.metadata import distributions, version
 from pathlib import Path
@@ -13,7 +14,11 @@ import tempfile
 import pandas as pd
 
 from survey_ml.benchmarking import benchmark_task, evaluate_test
-from survey_ml.benchmarking.core import _estimator, NUMERIC_TYPES
+from sklearn.base import BaseEstimator
+
+from survey_ml.benchmarking.core import (
+    _estimator, CLASSIFIERS, NUMERIC_TYPES, SCALED_CLASSIFIERS, validate_classifiers,
+)
 from survey_ml.classification import load_task
 from survey_ml.ingestion.io import sha256, write_json
 from survey_ml.meta_selection import build_examples, fit_logistic_selector
@@ -45,7 +50,7 @@ def _environment():
         "python": platform.python_version(), "platform": platform.platform(),
         "git_revision": git_revision, "git_dirty": git_dirty,
         "dependencies": {name: version(name) for name in
-                         ("survey-ml", "pandas", "numpy", "scipy", "scikit-learn", "pyarrow")},
+                         ("survey-ml", "pandas", "numpy", "scipy", "scikit-learn", "pyarrow", "xgboost")},
         "installed_distributions": sorted(
             [{"name": d.metadata["Name"], "version": d.version} for d in distributions()],
             key=lambda item: (item["name"] or "", item["version"])),
@@ -54,7 +59,16 @@ def _environment():
     }
 
 
-def _settings(task, seed):
+def _parameter_value(value):
+    """Keep estimator parameters JSON-safe without hiding the NaN sentinel."""
+    if isinstance(value, BaseEstimator):
+        return type(value).__name__
+    if isinstance(value, float) and not math.isfinite(value):
+        return str(value)
+    return value
+
+
+def _settings(task, seed, classifiers):
     numeric = [name for name in task.X if task.feature_types[name] in NUMERIC_TYPES]
     return {
         "numeric_columns": numeric,
@@ -62,21 +76,26 @@ def _settings(task, seed):
         "categorical_columns": [name for name in task.X if name not in numeric],
         "numeric_imputation": "median", "categorical_imputation": "most_frequent",
         "categorical_encoding": {"method": "one_hot", "handle_unknown": "ignore", "sparse_output": False},
-        "scaled_numeric_classifiers": ["gaussian_nb"],
-        "estimators": {name: _estimator(name, task.X, task.feature_types, seed).named_steps["model"].get_params()
-                       for name in ("random_forest", "gaussian_nb")},
+        "scaled_numeric_classifiers": [name for name in classifiers if name in SCALED_CLASSIFIERS],
+        "estimators": {name: {
+            key: _parameter_value(value)
+            for key, value in _estimator(name, task.X, task.feature_types, seed).named_steps["model"].get_params().items()
+        } for name in classifiers},
+        "score_methods": {name: "decision_function" if name.startswith("svm") else "predict_proba"
+                          for name in classifiers},
+        "xgboost_target_encoding": "LabelEncoder fitted on fitting targets; predictions restored to original labels",
     }
 
 
-def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
-    """Write an immutable RF/GaussianNB/meta-logistic prototype report.
+def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42, classifiers=CLASSIFIERS):
+    """Write an immutable classifier benchmark/meta-logistic prototype report.
 
-    The logistic selector is fitted only when fold-level examples contain both
-    winners. This avoids inventing a class just to force a demonstrator to run.
+    Fit the selector only when fold-level examples contain at least two winners.
     """
     output_dir = Path(output_dir)
     if output_dir.exists():
         raise ValueError(f"Prototype output already exists: {output_dir}; choose a new directory")
+    classifiers = validate_classifiers(classifiers)
     directories = [Path(path).resolve() for path in task_directories]
     if not directories:
         raise ValueError("At least one classification task directory is required")
@@ -87,18 +106,19 @@ def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
     environment = _environment()
     performances, descriptors, test_results, fold_assignments = [], [], [], []
     for task in tasks:
-        scores, features, assignments = benchmark_task(task, folds=folds, seed=seed, return_assignments=True)
+        scores, features, assignments = benchmark_task(task, folds=folds, seed=seed, return_assignments=True,
+                                                      classifiers=classifiers)
         fold_assignments.append(assignments)
         performances.append(scores)
         descriptors.append(features)
-        test_results.extend(evaluate_test(task, name, seed=seed) for name in ("random_forest", "gaussian_nb"))
+        test_results.extend(evaluate_test(task, name, seed=seed) for name in classifiers)
     performance = pd.concat(performances, ignore_index=True)
     feature_rows = pd.concat(descriptors, ignore_index=True)
     selector_status = {"status": "not_fitted", "reason": None}
     examples = None
     selector_rows = None
     try:
-        examples = build_examples(performance, feature_rows)
+        examples = build_examples(performance, feature_rows, classifiers=classifiers)
         _, selector_rows = fit_logistic_selector(examples)
         selector_status["status"] = "fitted_in_sample_prototype_only"
         selector_status["reason"] = "Fold-level rows within a task are correlated; this is not a generalization estimate."
@@ -122,19 +142,20 @@ def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
         pd.DataFrame(test_results).to_parquet(stage / "test_performance.parquet", index=False)
         if selector_rows is not None:
             selector_rows.to_parquet(stage / "selector_in_sample.parquet", index=False)
-        write_json(stage / "metadata.json", {"schema_version": 3, "stage": 4, "prototype": True, "folds": folds, "seed": seed,
-            "base_classifiers": ["random_forest", "gaussian_nb"], "selection_metric": "roc_auc",
+        write_json(stage / "metadata.json", {"schema_version": 4, "stage": 4, "prototype": True, "folds": folds, "seed": seed,
+            "base_classifiers": list(classifiers), "selection_metric": "roc_auc",
             "selector": selector_status, "task_ids": [task.dataset_id for task in tasks],
             **environment, "created_utc": datetime.now(timezone.utc).isoformat(), "inputs": inputs,
             "configuration": {
                 "folds": folds, "seed": seed, "fold_estimator_seed": "seed + fold (1-based)",
                 "test_estimator_seed": seed, "selection_metric": "roc_auc",
-                "positive_class_policy": "Larger encoded label (classifier.classes_[1]); both probability metrics use its binary indicator",
+                "positive_class_policy": "Larger encoded label (classifier.classes_[1]); ROC-AUC and average precision use its binary indicator and probabilities or decision scores",
+                "classifiers": list(classifiers),
                 "split_policy": "StratifiedGroupKFold for repeated groups, otherwise StratifiedKFold; shuffle=True",
                 "metafeatures": {"implementation": "observed_quantiles_v2", "continuous_bins": 10,
                                  "duplicate_boundaries": "drop", "missingness": "separate_category",
                                  "units": "bits", "minimum_predictors": 2, "target_classes": 2},
-                "tasks": {task.dataset_id: _settings(task, seed) for task in tasks},
+                "tasks": {task.dataset_id: _settings(task, seed, classifiers) for task in tasks},
                 "selector": {"model": "LogisticRegression", "scaler": "StandardScaler",
                              "random_state": 42, "max_iter": 1000, "class_weight": "balanced",
                              "C": 1.0, "solver": "lbfgs", "evaluation": "in_sample_only"}},

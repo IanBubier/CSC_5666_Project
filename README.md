@@ -3,7 +3,7 @@
 Python 3.11+ pipeline for graduate research on dataset characteristics and classifier
 selection. **Stages 1–3** provide ingestion, documentation/harmonization, and reusable
 classification tasks. A limited **Stage 4 prototype** adds eight information-theoretic
-descriptors, Random Forest/GaussianNB benchmarking, and an optional in-sample logistic
+descriptors, Random Forest/GaussianNB/XGBoost/SVM benchmarking, and an optional in-sample logistic
 selector. It does not establish whether meta-features improve classifier selection.
 
 See the [functional verification report](docs/verification_report.md) for evidence,
@@ -311,7 +311,8 @@ The similarly named folders under `data/classification/` are historical outputs.
 
 ### Where to implement remaining functionality
 
-The Stage 4 prototype now benchmarks Random Forest and GaussianNB, calculates
+The Stage 4 prototype benchmarks Random Forest, GaussianNB, XGBoost, an RBF SVM,
+and linear SVMs with L1 and L2 penalties. It calculates
 the documented information-theoretic descriptors on fold-training data, and can
 fit a logistic selector from the resulting fold-level records. Its results are a
 working pipeline demonstration, not evidence of selector generalization: the two
@@ -325,18 +326,24 @@ With completed task bundles available locally, run it into a new output director
 ```
 
 It writes fold performance, fold-local meta-features, exact cross-validation
-assignments, test performance for both pre-specified base classifiers, and
-logistic-selector records when the observed fold winners contain both classes.
+assignments, test performance for all six pre-specified base classifiers, and
+logistic-selector records when the folds have at least two distinct winners.
+Use `--classifiers random_forest gaussian_nb` to run the legacy pair, or provide
+any other subset of candidate IDs (`random_forest`, `gaussian_nb`, `xgboost`,
+`svm`, `svm_l1`, `svm_l2`). SVMs use fold-fitted numeric scaling and decision
+scores for ROC-AUC/average precision. The RBF SVM is also regularized; the L1/L2
+variants are linear models with different coefficient penalties.
 It never overwrites an existing result folder. Repeated respondent groups stay
-together within cross-validation. See [Stage 4 methodology](docs/stage4_prototype.md)
-for the corrected discretization and reproducibility contract. The
+together within cross-validation. See [Stage 4.1 methodology](docs/stage4.1_prototype.md)
+for the corrected discretization and reproducibility contract, and
+[Stage 4.1 results](docs/stage4.1_results.md) for the six-model comparison. The
 [correction report](docs/stage4_corrections.md) records the passing tests and fresh
 two-survey run. Earlier numbers in [the historical results](docs/stage4_results.md)
 predate these fixes and should not be used as the current descriptor results.
 
 Preparation, task loading and the prototype's result writers/evaluation are usable
 today. Remaining work includes simple/statistical descriptors, equivalent number
-of variables, noise–signal ratio, configurable classifier experiments, persisted
+of variables, noise–signal ratio, hyperparameter tuning, persisted
 selector models, independent source-group-aware meta-level evaluation and comparisons
 against selection baselines. The existing selector only reports in-sample predictions.
 
@@ -345,11 +352,11 @@ The Stage 4 Python APIs are:
 | Import location | Function | Return value |
 |---|---|---|
 | `survey_ml.metafeatures` | `calculate(X, y, feature_types, continuous_bins=10)` | Eight named descriptors; requires a binary target and at least two predictors |
-| `survey_ml.benchmarking` | `benchmark_task(task, folds=5, seed=42)` | Performance and descriptor DataFrames; `return_assignments=True` adds a third fold-assignment DataFrame |
+| `survey_ml.benchmarking` | `benchmark_task(task, folds=5, seed=42, classifiers=CLASSIFIERS)` | Performance and descriptor DataFrames; `return_assignments=True` adds a third fold-assignment DataFrame |
 | `survey_ml.benchmarking` | `evaluate_test(task, classifier, seed=42)` | Held-out metrics for one pre-specified classifier |
-| `survey_ml.meta_selection` | `build_examples(performance, descriptors)` | Fully matched task/fold records with ROC-AUC winner labels; rejects invalid inputs and exact ties |
-| `survey_ml.meta_selection` | `fit_logistic_selector(examples)` | Fitted pipeline and explicitly in-sample predictions; requires both winner classes |
-| `survey_ml.prototype` | `run(task_directories, output_dir, folds=5, seed=42)` | Runs/saves the complete prototype and returns its metadata dictionary |
+| `survey_ml.meta_selection` | `build_examples(performance, descriptors, classifiers=("random_forest", "gaussian_nb"))` | Fully matched task/fold records with ROC-AUC winner labels; rejects invalid inputs and exact ties |
+| `survey_ml.meta_selection` | `fit_logistic_selector(examples)` | Fitted pipeline and explicitly in-sample predictions; requires at least two distinct winner classes |
+| `survey_ml.prototype` | `run(task_directories, output_dir, folds=5, seed=42, classifiers=CLASSIFIERS)` | Runs/saves the complete prototype and returns its metadata dictionary |
 
 Pass optional arguments by keyword. Example: `calculate(X_train, y_train,
 task.feature_types)` uses the task API shown earlier. For an end-to-end run, pass
@@ -365,7 +372,7 @@ Source-group equality compares identifier values rather than Pandas string dtype
 | Directory | Teammate responsibility | Expected inputs and outputs |
 |---|---|---|
 | `src/survey_ml/metafeatures/` | Information-theoretic descriptors | Training fold X/y and feature types -> named descriptor values |
-| `src/survey_ml/benchmarking/` | Random Forest/GaussianNB training and evaluation | Classification tasks -> fold-level comparable performance results |
+| `src/survey_ml/benchmarking/` | Random Forest/GaussianNB/XGBoost/SVM training and evaluation | Classification tasks -> fold-level comparable performance results |
 | `src/survey_ml/meta_selection/` | Logistic prototype selector | Task-fold descriptors plus classifier results -> selector examples/predictions |
 
 The upstream packages `ingestion/`, `harmonization/`, and `classification/` are

@@ -1,0 +1,12 @@
+schema_version = 1
+name = "stage4_1_six_classifier_comparison"
+# Paths are relative to the repository root; existing task bundles are immutable.
+task_directories = [
+    "data/reproductions/notebook_20261115T014505Z_e2a83a62/nhanes_2017_2018/classification/nhanes_2017_2018_diabetes",
+    "data/reproductions/notebook_20261115T014505Z_e2a83a62/nhis_2024/classification/nhis_2024_diabetes",
+]
+folds = 5
+seed = 42
+classifiers = ["random_forest", "gaussian_nb", "xgboost", "svm", "svm_l1", "svm_l2"]
+selection_metric = "roc_auc"
+output_directory = "outputs/stage4_1_20261120_v1"

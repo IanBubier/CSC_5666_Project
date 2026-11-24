@@ -3,6 +3,7 @@ import pandas as pd
 import pytest
 
 from survey_ml.benchmarking import benchmark_task
+from survey_ml.benchmarking.core import CLASSIFIERS
 from survey_ml.classification.build import build_task
 from survey_ml.meta_selection import META_FEATURE_COLUMNS, build_examples, fit_logistic_selector
 from survey_ml.metafeatures import calculate
@@ -37,9 +38,9 @@ def test_requested_metafeatures_and_fold_benchmarks_use_training_partition():
     assert set(values) == set(META_FEATURE_COLUMNS)
     assert all(np.isfinite(list(values.values())))
     scores, features = benchmark_task(task, folds=4, seed=7)
-    assert len(scores) == 8
+    assert len(scores) == 4 * len(CLASSIFIERS)
     assert len(features) == 4
-    assert set(scores.classifier) == {"random_forest", "gaussian_nb"}
+    assert set(scores.classifier) == set(CLASSIFIERS)
     assert scores.roc_auc.between(0, 1).all()
     assert set(features) >= set(META_FEATURE_COLUMNS)
 
@@ -202,16 +203,26 @@ def test_prototype_cli_and_api_preserve_inputs_and_record_reproducibility(tmp_pa
                               "--output-dir", str(second), "--folds", "3", "--seed", "7"],
                              cwd=tmp_path, capture_output=True, text=True)
     assert process.returncode == 0, process.stderr
-    assert report["schema_version"] == 3
+    assert report["schema_version"] == 4
+    assert report["base_classifiers"] == list(CLASSIFIERS)
     assert report["configuration"]["tasks"][task.dataset_id]["positive_label"] == 1
     assert report["inputs"][0]["files"] == before
     assert report["inputs"][0]["source_group_id"] == task.metadata["source_group_id"]
     assert {path.name: sha256(path) for path in bundle.iterdir()} == before
-    assert set(report["dependencies"]) >= {"pandas", "numpy", "scikit-learn", "pyarrow"}
+    assert set(report["dependencies"]) >= {"pandas", "numpy", "scikit-learn", "pyarrow", "xgboost"}
     assert report["installed_distributions"] and report["source_sha256"]
     assert isinstance(report["git_dirty"], bool)
     assert report["configuration"]["metafeatures"]["implementation"] == "observed_quantiles_v2"
     assert report["configuration"]["tasks"][task.dataset_id]["estimators"]["random_forest"]["n_estimators"] == 200
+    settings = report["configuration"]["tasks"][task.dataset_id]
+    assert set(settings["estimators"]) == set(CLASSIFIERS)
+    assert settings["estimators"]["svm_l1"]["penalty"] == "l1"
+    assert settings["estimators"]["svm_l2"]["penalty"] == "l2"
+    assert settings["estimators"]["xgboost"]["estimator__tree_method"] == "hist"
+    assert settings["estimators"]["xgboost"]["estimator__missing"] == "nan"
+    assert set(settings["scaled_numeric_classifiers"]) == {"gaussian_nb", "svm", "svm_l1", "svm_l2"}
+    assert settings["score_methods"]["svm_l1"] == "decision_function"
+    assert set(pd.read_parquet(first / "test_performance.parquet").classifier) == set(CLASSIFIERS)
     for name in report["files"]:
         assert sha256(first / name) == report["files"][name]
         pd.testing.assert_frame_equal(pd.read_parquet(first / name), pd.read_parquet(second / name))
@@ -248,12 +259,13 @@ def test_probability_metrics_follow_encoded_positive_class_in_both_paths(labels)
     relabelled.validate()
     scores, _, assignments = benchmark_task(relabelled, folds=2, seed=7, return_assignments=True)
     assert set(scores.positive_label) == {labels[1]}
-    for name in ("random_forest", "gaussian_nb"):
+    for name in CLASSIFIERS:
         # Independent check against an equivalent task encoded 0/1.
         train_X, train_y = task.partition("train")
         test_X, test_y = task.partition("test")
         model = _estimator(name, train_X, task.feature_types, 7).fit(train_X, train_y)
-        probabilities = model.predict_proba(test_X)[:, list(model.classes_).index(1)]
+        probabilities = (model.predict_proba(test_X)[:, list(model.classes_).index(1)]
+                         if hasattr(model, "predict_proba") else model.decision_function(test_X))
         actual = evaluate_test(relabelled, name, seed=7)
         assert actual["positive_label"] == labels[1]
         assert actual["average_precision"] == pytest.approx(average_precision_score(test_y, probabilities))
@@ -262,7 +274,8 @@ def test_probability_metrics_follow_encoded_positive_class_in_both_paths(labels)
             fit_ids = assignments.loc[assignments.validation_fold != fold, "observation_id"]
             validation_ids = assignments.loc[assignments.validation_fold == fold, "observation_id"]
             model = _estimator(name, train_X, task.feature_types, 7 + fold).fit(task.X.loc[fit_ids], task.y.loc[fit_ids])
-            probabilities = model.predict_proba(task.X.loc[validation_ids])[:, list(model.classes_).index(1)]
+            probabilities = (model.predict_proba(task.X.loc[validation_ids])[:, list(model.classes_).index(1)]
+                             if hasattr(model, "predict_proba") else model.decision_function(task.X.loc[validation_ids]))
             row = scores[(scores.classifier == name) & (scores.fold == fold)].iloc[0]
             assert row.average_precision == pytest.approx(average_precision_score(task.y.loc[validation_ids], probabilities))
             assert row.roc_auc == pytest.approx(roc_auc_score(task.y.loc[validation_ids], probabilities))
@@ -307,3 +320,65 @@ def test_source_group_normalization_still_rejects_missing_or_different_values(va
     p.loc[0, "source_group_id"] = value
     with pytest.raises(MetaSelectionError, match="source groups disagree"):
         build_examples(p, d)
+
+
+@pytest.mark.parametrize("classifiers", [[], ["svm", "svm"], ["unknown"], "svm"])
+def test_invalid_classifier_configurations_fail_before_fitting(classifiers, monkeypatch):
+    import survey_ml.benchmarking.core as core
+
+    monkeypatch.setattr(core, "_estimator", lambda *args: pytest.fail("Must validate candidates first"))
+    with pytest.raises(core.BenchmarkError, match="[Cc]lassifiers"):
+        benchmark_task(_task(), folds=2, classifiers=classifiers)
+
+
+def test_legacy_classifier_subset_is_available():
+    scores, _ = benchmark_task(_task(), folds=2, classifiers=("random_forest", "gaussian_nb"))
+    assert len(scores) == 4
+    assert set(scores.classifier) == {"random_forest", "gaussian_nb"}
+
+
+@pytest.mark.parametrize("name", ["svm", "svm_l1", "svm_l2", "xgboost"])
+def test_new_models_fit_preprocessing_only_on_fitting_rows(name):
+    from survey_ml.benchmarking.core import _estimator
+
+    X = pd.DataFrame({"measure": [0., 2., np.nan, 4.], "category": ["a", "b", "a", "b"]})
+    types = {"measure": "continuous", "category": "nominal"}
+    y = pd.Series([0, 1, 0, 1])
+    model = _estimator(name, X, types, 7).fit(X, y)
+    numeric = model.named_steps["preprocess"].named_transformers_["numeric"]
+    assert numeric.named_steps["impute"].statistics_[0] == 2.
+    if name.startswith("svm"):
+        assert numeric.named_steps["scale"].mean_[0] == 2.
+        assert not hasattr(model, "predict_proba")
+    validation = pd.DataFrame({"measure": [1e6, np.nan], "category": ["unseen", "a"]})
+    assert len(model.predict(validation)) == 2
+    assert numeric.named_steps["impute"].statistics_[0] == 2.
+    if name.startswith("svm"):
+        assert numeric.named_steps["scale"].mean_[0] == 2.
+
+
+def test_six_candidate_selector_validates_complete_results_and_supports_multiple_winners():
+    from survey_ml.meta_selection import MetaSelectionError
+    from survey_ml.meta_selection.core import SelectorUnavailable
+
+    winners = ("svm_l1", "xgboost", "svm_l2")
+    descriptors = pd.DataFrame([
+        {"dataset_id": "a", "fold": fold, **{name: float(fold + i) for i, name in enumerate(META_FEATURE_COLUMNS)}}
+        for fold in range(1, 4)
+    ])
+    performance = pd.DataFrame([
+        {"dataset_id": "a", "fold": fold, "classifier": name, "roc_auc": .9 if name == winner else .6}
+        for fold, winner in enumerate(winners, start=1) for name in CLASSIFIERS
+    ])
+    # Ties among losing models do not prevent identifying the unique winner.
+    examples = build_examples(performance, descriptors, classifiers=CLASSIFIERS)
+    assert examples.winner.tolist() == list(winners)
+    model, predictions = fit_logistic_selector(examples)
+    assert set(model.classes_) == set(winners)
+    columns = [f"selector_probability_{name}_in_sample" for name in model.classes_]
+    np.testing.assert_allclose(predictions[columns].sum(axis=1), 1.)
+    with pytest.raises(MetaSelectionError, match="configured classifier"):
+        build_examples(performance.iloc[1:], descriptors, classifiers=CLASSIFIERS)
+    performance.loc[(performance.fold == 1) & (performance.classifier == "svm"), "roc_auc"] = .9
+    with pytest.raises(SelectorUnavailable, match="tie"):
+        build_examples(performance, descriptors, classifiers=CLASSIFIERS)

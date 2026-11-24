@@ -8,13 +8,15 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
+from survey_ml.benchmarking.core import CLASSIFIERS, validate_classifiers
+
 
 class MetaSelectionError(ValueError):
     """Meta-selection records cannot support the requested prototype."""
 
 
 class SelectorUnavailable(MetaSelectionError):
-    """Valid records cannot provide the two winner classes needed by the selector."""
+    """Valid records cannot provide unambiguous, varied winner labels."""
 
 
 META_FEATURE_COLUMNS = (
@@ -25,11 +27,13 @@ META_FEATURE_COLUMNS = (
 )
 
 
-def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame) -> pd.DataFrame:
+def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *,
+                   classifiers=("random_forest", "gaussian_nb")) -> pd.DataFrame:
     """Label each task/fold with the ROC-AUC-winning base classifier.
 
     Exact ties are rejected: assigning a winner would fabricate a training label.
     """
+    expected = set(validate_classifiers(classifiers))
     keys = ["dataset_id", "fold"]
     required = {*keys, "classifier", "roc_auc"}
     if performance.empty or not required.issubset(performance):
@@ -64,20 +68,18 @@ def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame) -> pd.D
                 or not joined["source_group_id_score"].astype(object).eq(
                     joined["source_group_id_descriptor"].astype(object)).all()):
             raise MetaSelectionError("Performance and descriptor source groups disagree")
-    expected = {"random_forest", "gaussian_nb"}
     # Validate every group before treating a tie as an expected selector limitation.
     if any(set(group["classifier"]) != expected for _, group in performance.groupby(keys)):
-        raise MetaSelectionError("Every task/fold requires exactly Random Forest and GaussianNB")
+        raise MetaSelectionError("Every task/fold requires exactly one result per configured classifier")
     rows = []
     for (dataset_id, fold), group in performance.groupby(["dataset_id", "fold"], sort=True):
         values = group.set_index("classifier")["roc_auc"]
-        if set(values.index) != expected:
-            raise MetaSelectionError("Every task/fold requires exactly Random Forest and GaussianNB")
-        if values["random_forest"] == values["gaussian_nb"]:
+        if values.eq(values.max()).sum() != 1:
             raise SelectorUnavailable(f"ROC-AUC tie for {dataset_id} fold {fold}; no winner label is defined")
-        rows.append({"dataset_id": dataset_id, "fold": fold,
-                     "winner": "random_forest" if values["random_forest"] > values["gaussian_nb"] else "gaussian_nb",
-                     "roc_auc_difference_random_forest_minus_gaussian_nb": values["random_forest"] - values["gaussian_nb"]})
+        row = {"dataset_id": dataset_id, "fold": fold, "winner": values.idxmax()}
+        if {"random_forest", "gaussian_nb"}.issubset(expected):
+            row["roc_auc_difference_random_forest_minus_gaussian_nb"] = values["random_forest"] - values["gaussian_nb"]
+        rows.append(row)
     examples = descriptors.merge(pd.DataFrame(rows), on=["dataset_id", "fold"], validate="one_to_one")
     if examples[list(META_FEATURE_COLUMNS)].isna().any().any():
         raise MetaSelectionError("Meta-feature rows contain undefined values")
@@ -92,12 +94,12 @@ def fit_logistic_selector(examples: pd.DataFrame) -> tuple[Pipeline, pd.DataFram
     """
     if not set(META_FEATURE_COLUMNS).issubset(examples) or "winner" not in examples:
         raise MetaSelectionError("Examples lack required meta-features or winner labels")
-    if examples["winner"].isna().any() or not set(examples["winner"]).issubset({"random_forest", "gaussian_nb"}):
+    if examples["winner"].isna().any() or not set(examples["winner"]).issubset(CLASSIFIERS):
         raise MetaSelectionError("Unexpected or missing winner label")
     if not np.isfinite(examples.loc[:, META_FEATURE_COLUMNS].to_numpy(dtype=float)).all():
         raise MetaSelectionError("Meta-feature rows contain undefined or infinite values")
-    if examples.empty or examples["winner"].nunique() != 2:
-        raise SelectorUnavailable("Logistic selector needs examples where each base classifier wins at least once")
+    if examples.empty or examples["winner"].nunique() < 2:
+        raise SelectorUnavailable("Logistic selector needs at least two different winner classes; each base classifier need not win")
     model = Pipeline([
         ("scale", StandardScaler()),
         ("model", LogisticRegression(random_state=42, max_iter=1000, class_weight="balanced")),
@@ -106,5 +108,7 @@ def fit_logistic_selector(examples: pd.DataFrame) -> tuple[Pipeline, pd.DataFram
     model.fit(X, examples["winner"])
     output = examples.copy()
     output["selector_prediction_in_sample"] = model.predict(X)
-    output["selector_probability_random_forest_in_sample"] = model.predict_proba(X)[:, list(model.classes_).index("random_forest")]
+    probabilities = model.predict_proba(X)
+    for position, name in enumerate(model.classes_):
+        output[f"selector_probability_{name}_in_sample"] = probabilities[:, position]
     return model, output
