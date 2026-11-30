@@ -52,6 +52,17 @@ def test_sas_is_parsed_not_executed():
     assert record["missing_codes"] == {"7": "refused"}
 
 
+def test_release_specific_sas_encoding(tmp_path):
+    from survey_ml.harmonization.documentation import load_documentation
+
+    path = tmp_path / "example.sas"
+    path.write_bytes('label TEST = "Example®"; format TEST SA001X.;'.encode("cp1252"))
+    spec = {"path": path, "format": "nhis_sas"}
+    with pytest.raises(UnicodeDecodeError):
+        load_documentation(spec)
+    assert load_documentation({**spec, "encoding": "cp1252"})["TEST"]["label"] == "Example®"
+
+
 def test_pdf_metadata_and_response_ranges():
     text = '''Variable: TEST
 Data Type: Numeric

@@ -1,0 +1,49 @@
+{
+  "source": "nhanes",
+  "release": "2015-2016",
+  "scope": "Selected pilot inputs",
+  "files": [
+    {
+      "filename": "DEMO_I.XPT",
+      "component_id": "DEMO_I",
+      "structure": "respondent",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.xpt",
+      "documentation_url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.htm",
+      "sha256": "c9297c6c37ae8f78f29be9568fa2a03cf3b112616a39afee04030fc775a66a0d"
+    },
+    {
+      "filename": "DIQ_I.XPT",
+      "component_id": "DIQ_I",
+      "structure": "respondent",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.xpt",
+      "documentation_url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.htm",
+      "sha256": "e87587479b29f175b63eee5dd40d582837e3e3fe2665503012085eefdb978e0d"
+    }
+  ],
+  "acquisition": [
+    {
+      "path": "nhanes_2015_2016/DEMO_I.XPT",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.xpt",
+      "sha256": "c9297c6c37ae8f78f29be9568fa2a03cf3b112616a39afee04030fc775a66a0d",
+      "retrieved_at_utc": "2026-11-30T02:47:14.395797+00:00"
+    },
+    {
+      "path": "nhanes_2015_2016/documentation/DEMO_I_DEMO_I.htm",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.htm",
+      "sha256": "ae488b8a00e7cdbae20f2fb279819dcb180b03373efa13abf784c52a0b82e473",
+      "retrieved_at_utc": "2026-11-30T02:47:14.876586+00:00"
+    },
+    {
+      "path": "nhanes_2015_2016/DIQ_I.XPT",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.xpt",
+      "sha256": "e87587479b29f175b63eee5dd40d582837e3e3fe2665503012085eefdb978e0d",
+      "retrieved_at_utc": "2026-11-30T02:47:15.728962+00:00"
+    },
+    {
+      "path": "nhanes_2015_2016/documentation/DIQ_I_DIQ_I.htm",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.htm",
+      "sha256": "29f95cc0910c3052bf563e691fddfb602f5d3fb96e3f2c126a45dcc106e51d94",
+      "retrieved_at_utc": "2026-11-30T02:47:16.149274+00:00"
+    }
+  ]
+}

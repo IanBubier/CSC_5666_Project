@@ -342,4 +342,9 @@ def test_invalid_config_cli(tmp_path):
 
 def test_definition_validation_does_not_require_data():
     root=Path(__file__).resolve().parents[1]
-    assert len(list_definitions(root/'configs/classification')) == 2
+    definitions = list_definitions(root / 'configs/classification')
+    registered = {config['task']['dataset_id'] for _, config, _ in definitions}
+    assert {
+        'nhanes_2015_2016_diabetes', 'nhanes_2017_2018_diabetes',
+        'nhis_2023_diabetes', 'nhis_2024_diabetes',
+    } <= registered

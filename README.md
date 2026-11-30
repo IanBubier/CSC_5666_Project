@@ -286,10 +286,36 @@ logging itself. Do not log respondent-level data.
 |---|---:|---:|---|
 | nhanes_2017_2018_diabetes | 5,393 | 47 | data/verification/nhanes_final_a/classification |
 | nhis_2024_diabetes | 32,600 | 42 | data/verification/nhis_final_a/classification |
+| nhanes_2015_2016_diabetes | 5,585 | 2 | data/pilots/nhanes_2015_2016/classification |
+| nhis_2023_diabetes | 29,489 | 2 | data/pilots/nhis_2023_verified/classification |
 
-Both targets describe reported diabetes diagnosis history, not clinical laboratory
+The targets describe reported diabetes diagnosis history, not clinical laboratory
 status or future disease. Predictors retain missing values and semantic types.
 Weights/design variables, identifiers, target audit, groups and splits are separate.
+
+The two additional release pilots use recorded age and sex. Their feature sets
+differ from the original 47- and 42-predictor tasks. NHANES 2015–2016 joins
+DEMO_I and DIQ_I by SEQN. All 9,971 demographics rows survive the join, including
+396 without a questionnaire match. The task audit excludes 4,252 for the age
+rule, 131 borderline responses and three unknown targets. NHIS 2023 starts with
+29,522 Sample Adult records and excludes 23 refusals and ten unknown targets.
+It retains 68 missing predictor values. All counts are unweighted.
+
+To rebuild with locally staged inputs, use the following commands from the project
+root. Choose fresh destination directories for subsequent runs.
+
+```powershell
+.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhanes_2015_2016.toml --task-config configs/classification/nhanes_2015_2016_diabetes.toml --output-dir data/reproductions/nhanes_2015_2016_01
+.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhis_2023.toml --task-config configs/classification/nhis_2023_diabetes.toml --output-dir data/reproductions/nhis_2023_01
+```
+
+On another machine, stage the inputs listed in the `acquisition` arrays of
+[the NHANES inventory](docs/inventories/nhanes_2015_2016.json) and
+[the NHIS inventory](docs/inventories/nhis_2023.json) under `data/raw`,
+using the listed relative paths and SHA-256 digests. The 2023 Sample Adult SAS
+documentation uses the configured Windows-1252 decoding. The source and task
+templates reference the completed pilot manifests for individual stage use.
+The full workflow binds each stage to the new run's manifests automatically.
 
 ```powershell
 .\.venv\Scripts\survey-ml.exe list-tasks
@@ -431,7 +457,7 @@ Do not use held-out test scores to tune classifiers or choose among them.
 
 For meta-selection, each example represents a task/dataset rather than a respondent.
 Keep related tasks together using their source-group IDs during meta-level splits.
-The current two tasks support interface development, but are insufficient to
+The original two-task prototype supports interface development, but is insufficient to
 establish classifier-selection generalization; more independent datasets will be
 needed for that scientific claim.
 

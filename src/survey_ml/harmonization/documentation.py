@@ -176,7 +176,10 @@ def load_documentation(spec):
     if parser == "nhanes_html":
         return parse_nhanes_html(path.read_text(encoding="utf-8-sig"))
     if parser == "nhis_sas":
-        return parse_nhis_sas(path.read_text(encoding="utf-8-sig"))
+        encoding = spec.get("encoding", "utf-8-sig")
+        if encoding not in ("utf-8-sig", "cp1252"):
+            raise HarmonizationError(f"Unsupported SAS documentation encoding: {encoding}")
+        return parse_nhis_sas(path.read_text(encoding=encoding))
     if parser == "nhis_pdf":
         return parse_nhis_pdf(path)
     raise HarmonizationError(f"Unsupported documentation parser: {parser}")
