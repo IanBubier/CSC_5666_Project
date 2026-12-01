@@ -8,13 +8,17 @@ from survey_ml.classification.settings import list_definitions, load_definition
 from survey_ml.classification.storage import load_task, list_tasks
 from survey_ml.classification.model import TaskError
 
-COMMANDS = {"list-tasks", "validate-task", "build-task", "build-tasks", "task-summary", "validate-task-data", "inspect-task", "task-inventory"}
+COMMANDS = {"list-tasks", "validate-task", "build-task", "build-tasks", "build-question", "task-summary", "validate-task-data", "inspect-task", "task-inventory"}
 
 
 def add_commands(commands):
     for name in sorted(COMMANDS):
         command = commands.add_parser(name)
-        if name in {"list-tasks", "build-tasks"}:
+        if name == "build-question":
+            from survey_ml.classification.batch import QUESTIONS
+            command.add_argument("question", choices=QUESTIONS)
+            command.add_argument("--output-dir", required=True, type=Path, help="Fresh batch directory")
+        elif name in {"list-tasks", "build-tasks"}:
             command.add_argument("--config-dir", type=Path, default=Path("configs/classification"))
         elif name in {"validate-task", "build-task"}:
             command.add_argument("--config", type=Path, required=True)
@@ -26,6 +30,14 @@ def add_commands(commands):
 
 
 def execute(args):
+    if args.command == "build-question":
+        from collections import Counter
+        from survey_ml.classification.batch import build_question
+        report = build_question(args.question, args.output_dir)
+        counts = Counter(row["status"] for row in report["releases"])
+        print(f"{args.question}: {counts['built']} built, {counts['skipped']} skipped, "
+              f"{counts['failed']} failed. Inventory: {args.output_dir / 'inventory.json'}")
+        return 0 if report["status"] == "success" else 2
     if args.command == "list-tasks":
         result = list_tasks(args.config_dir)
     elif args.command == "validate-task":

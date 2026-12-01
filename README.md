@@ -283,6 +283,31 @@ logging itself. Do not log respondent-level data.
 
 ## Find and inspect the current datasets
 
+To rebuild all reviewed six-predictor datasets for one diagnosis, open a terminal
+in the project root and use a fresh destination:
+
+```powershell
+.\.venv\Scripts\survey-ml.exe build-question asthma --output-dir data/question_batches/asthma_demo
+```
+
+Use `diabetes`, `hypertension`, or `asthma`. This Stage 3 command requires the
+prepared tables, dictionaries and manifests referenced in the release configs.
+It selects reviewed rows from the prediction-question matrix and rebuilds each
+release independently. In the current matrix each question has four reviewed
+releases and fourteen candidates. The batch writes one bundle per successful
+release under `classification/`. Its `inventory.json` lists built, skipped and
+failed releases, reasons, source and retained counts, exclusions, class counts,
+predictor missingness and train/test counts. A failed eligible release gives
+the command exit code 2; other releases are still attempted. Choose a new
+destination for a retry. An interrupted inventory has status `running`.
+
+```python
+from survey_ml.classification import load_task_by_id
+
+task = load_task_by_id("nhis_2024_asthma_core6",
+                       root="data/question_batches/asthma_demo/classification")
+```
+
 The [prediction-question inventory](docs/prediction_questions.md) lists twelve
 prepared adult diabetes, hypertension and asthma tasks across four releases and
 the candidates for future expansion. Load an ID such as

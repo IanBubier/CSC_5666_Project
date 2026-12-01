@@ -88,6 +88,46 @@ def run_cli(root, output):
                           cwd=root,capture_output=True,text=True)
 
 
+def test_question_batch_build_skip_failure_and_no_overwrite(csv_workflow, monkeypatch):
+    """Exercise the public command against freshly prepared synthetic source tables."""
+    from survey_ml.cli import main
+    from survey_ml.classification.settings import load_definition
+    from survey_ml.workflow import run_pipeline
+
+    root = csv_workflow
+    monkeypatch.chdir(root)
+    run_pipeline(root / 'source.toml', root / 'task.toml', root / 'prepared')
+    config, _ = load_definition(root / 'prepared/configs/classification.toml')
+    group = 'tabular_csv_fixture_v1'
+    dataset_id = f'{group}_asthma_core6'
+    config['task']['dataset_id'] = dataset_id
+    config['source']['source_group_id'] = group
+    write_toml(root / 'configs/classification' / f'{dataset_id}.toml', config)
+    matrix = root / 'docs/inventories/prediction_question_matrix.tsv'
+    matrix.parent.mkdir(parents=True)
+    matrix.write_text('question\tsurvey\trelease\ttarget\tshared_predictors\tstatus\n'
+                      'asthma\ttabular_csv\tmissing\toutcome\tmeasurement shade\tcore6_prepared\n'
+                      'asthma\ttabular_csv\tfuture\toutcome\tmeasurement shade\tcandidate\n'
+                      'asthma\ttabular_csv\tfixture_v1\toutcome\tmeasurement shade\tcore6_prepared\n'
+                      'diabetes\ttabular_csv\tfixture_v1\toutcome\tmeasurement shade\tcore6_prepared\n')
+    args = ['build-question', 'asthma', '--output-dir', 'batch']
+    assert main(args) == 2
+    inventory = root / 'batch/inventory.json'
+    report = json.loads(inventory.read_text())
+    assert report['status'] == 'failed'
+    failed, skipped, built = report['releases']
+    assert failed['status'] == 'failed' and 'missing' in failed['reason']
+    assert skipped['status'] == 'skipped' and skipped['reason']
+    assert built['status'] == 'built' and built['source_rows'] == 62
+    assert built['observations'] == built['train'] + built['test'] == 60
+    assert built['class_counts'] == {'0': 40, '1': 20}
+    assert built['exclusion_counts']['target_missing:refused'] == 2
+    assert built['missing_by_feature']['measurement'] == 2
+    assert load_task_by_id(dataset_id, root / 'batch/classification').dataset_id == dataset_id
+    digest = sha256(inventory)
+    assert main(args) == 2 and sha256(inventory) == digest
+
+
 def test_unrelated_csv_entire_public_cli_pipeline(csv_workflow):
     root=csv_workflow
     digest=sha256(root/'raw/sample.csv')
