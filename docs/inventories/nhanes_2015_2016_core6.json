@@ -1,0 +1,95 @@
+{
+  "source": "nhanes",
+  "release": "2015-2016",
+  "files": [
+    {
+      "component_id": "DEMO_I",
+      "id": "DEMO_I",
+      "filename": "DEMO_I.XPT",
+      "format": "xpt",
+      "structure": "respondent",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.xpt",
+      "documentation_url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.htm",
+      "sha256": "c9297c6c37ae8f78f29be9568fa2a03cf3b112616a39afee04030fc775a66a0d"
+    },
+    {
+      "component_id": "DIQ_I",
+      "id": "DIQ_I",
+      "filename": "DIQ_I.XPT",
+      "format": "xpt",
+      "structure": "respondent",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.xpt",
+      "documentation_url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.htm",
+      "sha256": "e87587479b29f175b63eee5dd40d582837e3e3fe2665503012085eefdb978e0d"
+    },
+    {
+      "component_id": "MCQ_I",
+      "id": "MCQ_I",
+      "filename": "MCQ_I.XPT",
+      "format": "xpt",
+      "structure": "respondent",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.xpt",
+      "documentation_url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.htm",
+      "sha256": "8b2bd62f5bcd5820d6aac380e4bad233d22ecab42fcf4a3a9a023ffc6b9f4002"
+    },
+    {
+      "component_id": "SMQ_I",
+      "id": "SMQ_I",
+      "filename": "SMQ_I.XPT",
+      "format": "xpt",
+      "structure": "respondent",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.xpt",
+      "documentation_url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.htm",
+      "sha256": "529ce1c407e99dce937ca75d14c8c630e0c9c30a4a9a851760cd2884bbb28fe0"
+    },
+    {
+      "component_id": "BPQ_I",
+      "id": "BPQ_I",
+      "filename": "BPQ_I.XPT",
+      "format": "xpt",
+      "structure": "respondent",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.xpt",
+      "documentation_url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.htm",
+      "sha256": "7f7e51cd0497eb648f64eaafaf7ed07825d617c32b2cd6853ed249fce1143a38"
+    }
+  ],
+  "acquisition": [
+    {
+      "path": "data/raw/nhanes_2015_2016/BPQ_I.XPT",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.xpt",
+      "sha256": "7f7e51cd0497eb648f64eaafaf7ed07825d617c32b2cd6853ed249fce1143a38",
+      "retrieved_at_utc": "2026-12-01T01:24:59.316060+00:00"
+    },
+    {
+      "path": "data/raw/nhanes_2015_2016/documentation/BPQ_I_BPQ_I.htm",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.htm",
+      "sha256": "63ff76dd86850bac2a9b8ce9b3d0418358a0b2d5ebe64384e62bc41b4169e2f8",
+      "retrieved_at_utc": "2026-12-01T01:24:59.882031+00:00"
+    },
+    {
+      "path": "data/raw/nhanes_2015_2016/MCQ_I.XPT",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.xpt",
+      "sha256": "8b2bd62f5bcd5820d6aac380e4bad233d22ecab42fcf4a3a9a023ffc6b9f4002",
+      "retrieved_at_utc": "2026-12-01T01:25:01.053115+00:00"
+    },
+    {
+      "path": "data/raw/nhanes_2015_2016/documentation/MCQ_I_MCQ_I.htm",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.htm",
+      "sha256": "284300ce5dcd393f2101fc995d7c51d9c309d667f78ca5fc45811ac989f0ed9e",
+      "retrieved_at_utc": "2026-12-01T01:25:01.662621+00:00"
+    },
+    {
+      "path": "data/raw/nhanes_2015_2016/SMQ_I.XPT",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.xpt",
+      "sha256": "529ce1c407e99dce937ca75d14c8c630e0c9c30a4a9a851760cd2884bbb28fe0",
+      "retrieved_at_utc": "2026-12-01T01:25:02.333536+00:00"
+    },
+    {
+      "path": "data/raw/nhanes_2015_2016/documentation/SMQ_I_SMQ_I.htm",
+      "url": "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.htm",
+      "sha256": "295c85621a587d4f98a1c2d9bd0ad25730fc80b068ee92018bfb5e2fade947c4",
+      "retrieved_at_utc": "2026-12-01T01:25:02.833028+00:00"
+    }
+  ],
+  "prior_inventory": "nhanes_2015_2016.json"
+}

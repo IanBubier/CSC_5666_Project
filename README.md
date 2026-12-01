@@ -282,6 +282,12 @@ logging itself. Do not log respondent-level data.
 
 ## Find and inspect the current datasets
 
+The [prediction-question inventory](docs/prediction_questions.md) lists twelve
+prepared adult diabetes, hypertension and asthma tasks across four releases and
+the candidates for future expansion. Load an ID such as
+`nhis_2024_asthma_core6` with the same Python API. The table below lists the
+four earlier diabetes bundles.
+
 | Dataset ID | Rows | Predictors | Current artifact root |
 |---|---:|---:|---|
 | nhanes_2017_2018_diabetes | 5,393 | 47 | data/verification/nhanes_final_a/classification |

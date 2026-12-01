@@ -1,0 +1,45 @@
+["task"]
+"dataset_id" = "nhanes_2017_2018_diabetes_core6"
+"version" = "1"
+"output_dir" = "../../data/core6/nhanes_2017_2018/classification"
+"population" = "Adults aged 20 or older with a valid yes/no response to DIQ010."
+"relationship" = "Tasks sharing this source_group_id may reuse respondents and must be grouped in future meta-evaluation. Surveys are not pooled."
+"survey_design" = "Unweighted cross-sectional adult interview classification; protected identifiers, weights and design fields remain outside X."
+["source"]
+"name" = "nhanes"
+"release" = "2017-2018"
+"source_group_id" = "nhanes_2017_2018"
+"identifier" = "SEQN"
+"input_path" = "../../data/core6/nhanes_2017_2018/standardized/nhanes_2017_2018.parquet"
+"original_path" = "../../data/core6/nhanes_2017_2018/ingested/nhanes_2017_2018.parquet"
+"missingness_path" = "../../data/core6/nhanes_2017_2018/standardized/nhanes_2017_2018.missingness.parquet"
+"dictionary_path" = "../../data/core6/nhanes_2017_2018/reports/harmonization/nhanes_2017_2018/20261201T012638_b384cf7d/dictionary.json"
+"manifest_path" = "../../data/core6/nhanes_2017_2018/reports/harmonization/nhanes_2017_2018/20261201T012638_b384cf7d/manifest.json"
+["target"]
+"variable" = "DIQ010"
+"meaning" = "Ever told by a doctor/health professional of diabetes, with pregnancy exclusion wording for women aged 20+; borderline excluded."
+"label_kind" = "self_reported_diagnosis_history_not_laboratory_status"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DIQ_J.htm"
+"missing_policy" = "exclude"
+"unmapped_policy" = "error"
+["target"."mapping"]
+"1" = 1
+"2" = 0
+["target"."excluded_codes"]
+"3" = "borderline"
+"7" = "refused"
+"9" = "unknown"
+["features"]
+"include" = ["RIDAGEYR", "RIAGENDR", "SMQ020", "MCQ160C", "MCQ160E", "MCQ160F"]
+"rationale" = "Six prespecified interview predictor concepts: recorded age, sex, lifetime 100-cigarette history, coronary heart disease, heart attack, stroke."
+"default_exclusion" = "Outside the shared six-predictor definition."
+"leakage_review" = "No target questions, disease-specific follow-ups, diagnosis proxies from treatment modules, or missingness indicators included."
+["split"]
+"method" = "stratified"
+"seed" = 42
+"test_size" = 0.2
+[["eligibility"]]
+"column" = "RIDAGEYR"
+"operator" = "ge"
+"value" = 20
+"reason" = "age_below_20_or_missing"

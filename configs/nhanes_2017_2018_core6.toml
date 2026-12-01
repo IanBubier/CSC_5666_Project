@@ -1,0 +1,88 @@
+"schema_version" = 1
+["survey"]
+"name" = "nhanes"
+"release" = "2017-2018"
+"raw_dir" = "../data/raw/nhanes_2017_2018"
+"source_url" = "https://wwwn.cdc.gov/nchs/nhanes/default.aspx"
+["experiment"]
+"name" = "initial_scaffold"
+"random_seed" = 42
+["ingestion"]
+"dataset_id" = "nhanes_2017_2018"
+"base_component" = "DEMO_J"
+"output_dir" = "../data/core6/nhanes_2017_2018/ingested"
+"report_dir" = "../data/core6/nhanes_2017_2018/reports/ingestion"
+"inventory_path" = "../docs/inventories/nhanes_2017_2018_core6.json"
+"collision_policy" = "error"
+[["ingestion"."components"]]
+"id" = "DEMO_J"
+"filename" = "DEMO_J.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+"sha256" = "c0b46e0345ea19404928656277c8b0d10b0cca348a9b2fe4fc3c67e8b7ee73ec"
+[["ingestion"."components"]]
+"id" = "DIQ_J"
+"filename" = "DIQ_J.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DIQ_J.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DIQ_J.htm"
+"sha256" = "1ecbf5360dfc331d1efbf32198553dc30e9a1f4cff0a907ed30ca72bac797f89"
+[["ingestion"."components"]]
+"id" = "MCQ_J"
+"filename" = "MCQ_J.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.htm"
+"sha256" = "79c50c805a377fcd61d44fae8b86a16af0a5741f8b1aeebda918d7d743c68f98"
+[["ingestion"."components"]]
+"id" = "SMQ_J"
+"filename" = "SMQ_J.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/SMQ_J.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/SMQ_J.htm"
+"sha256" = "73c3708e540cbf520a566508aa629c3e4ba53cad77dae9388ca36384646455f4"
+[["ingestion"."components"]]
+"id" = "BPQ_J"
+"filename" = "BPQ_J.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPQ_J.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPQ_J.htm"
+"sha256" = "63cfe1c331a1e7d3534328ac86312a21ffee3e01aa189bc1f74d06855239e5aa"
+["harmonization"]
+"input_path" = "../data/core6/nhanes_2017_2018/ingested/nhanes_2017_2018.parquet"
+"source_manifest" = "../data/core6/nhanes_2017_2018/reports/ingestion/nhanes_2017_2018/20261201T012636_3fc6f930/manifest.json"
+"output_dir" = "../data/core6/nhanes_2017_2018/standardized"
+"report_dir" = "../data/core6/nhanes_2017_2018/reports/harmonization"
+"dictionary_path" = "../data/core6/nhanes_2017_2018/metadata/dictionary.json"
+"rules_path" = "harmonization/nhanes_2017_2018_core6.toml"
+[["harmonization"."documents"]]
+"component" = "DEMO_J"
+"path" = "../data/raw/nhanes_2017_2018/documentation/DEMO_J_DEMO_J.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DEMO_J.htm"
+[["harmonization"."documents"]]
+"component" = "DIQ_J"
+"path" = "../data/raw/nhanes_2017_2018/documentation/DIQ_J_DIQ_J.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DIQ_J.htm"
+[["harmonization"."documents"]]
+"component" = "MCQ_J"
+"path" = "../data/raw/nhanes_2017_2018/documentation/MCQ_J_MCQ_J.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.htm"
+[["harmonization"."documents"]]
+"component" = "SMQ_J"
+"path" = "../data/raw/nhanes_2017_2018/documentation/SMQ_J_SMQ_J.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/SMQ_J.htm"
+[["harmonization"."documents"]]
+"component" = "BPQ_J"
+"path" = "../data/raw/nhanes_2017_2018/documentation/BPQ_J_BPQ_J.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/BPQ_J.htm"
