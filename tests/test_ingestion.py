@@ -185,6 +185,13 @@ def test_failure_manifest_on_duplicate_identifier(nhis_config):
     assert not (nhis_config.parent / "derived").exists()
 
 
+def test_suffixless_demographics_is_specific_to_first_cycle():
+    adapter = get_adapter("nhanes")
+    adapter.validate_component({"id": "DEMO"}, {"base_component": "DEMO", "release": "1999-2000"})
+    with pytest.raises(IngestionError, match="demographics"):
+        adapter.validate_component({"id": "DEMO"}, {"base_component": "DEMO", "release": "2001-2002"})
+
+
 def test_adapter_dispatch_and_source_isolation():
     assert get_adapter("nhanes").identifier == "SEQN"
     assert get_adapter("nhis").identifier == "HHX"

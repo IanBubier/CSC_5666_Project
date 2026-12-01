@@ -1,0 +1,88 @@
+"schema_version" = 1
+["survey"]
+"name" = "nhanes"
+"release" = "2021-2023"
+"raw_dir" = "../data/raw/nhanes_2021_2023"
+"source_url" = "https://wwwn.cdc.gov/nchs/nhanes/default.aspx"
+["experiment"]
+"name" = "core6_release_expansion"
+"random_seed" = 42
+["ingestion"]
+"dataset_id" = "nhanes_2021_2023"
+"base_component" = "DEMO_L"
+"output_dir" = "../data/core6/nhanes_2021_2023/ingested"
+"report_dir" = "../data/core6/nhanes_2021_2023/reports/ingestion"
+"inventory_path" = "../docs/inventories/nhanes_2021_2023_core6.json"
+"collision_policy" = "error"
+[["ingestion"."components"]]
+"id" = "BPQ_L"
+"filename" = "BPQ_L.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BPQ_L.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BPQ_L.htm"
+"sha256" = "0acde3af0526c375942fe0735e3bf69a0422bcbc606f98a478209d2f47baa4b5"
+[["ingestion"."components"]]
+"id" = "DEMO_L"
+"filename" = "DEMO_L.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DEMO_L.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DEMO_L.htm"
+"sha256" = "ca4374a158b493b8b0163e1388da21d57a18d1b9cecff2aa4e2fa2bec494fe23"
+[["ingestion"."components"]]
+"id" = "DIQ_L"
+"filename" = "DIQ_L.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DIQ_L.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DIQ_L.htm"
+"sha256" = "9535a023673ae869afae19d842d8679e06f6a464606ac15900686b41ef05090f"
+[["ingestion"."components"]]
+"id" = "MCQ_L"
+"filename" = "MCQ_L.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/MCQ_L.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/MCQ_L.htm"
+"sha256" = "0889bb3eaa5adedf1a11c4af2d4776fc4c4c3cfdeea24fcedb77c4636b478f61"
+[["ingestion"."components"]]
+"id" = "SMQ_L"
+"filename" = "SMQ_L.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/SMQ_L.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/SMQ_L.htm"
+"sha256" = "abbefebfa5585b1e19c079fa14be20c113a4649318070197214b258d05b93c50"
+["harmonization"]
+"input_path" = "../data/core6/nhanes_2021_2023/ingested/nhanes_2021_2023.parquet"
+"source_manifest" = "../data/core6/nhanes_2021_2023/reports/ingestion/nhanes_2021_2023/20261201T064453_e628456d/manifest.json"
+"output_dir" = "../data/core6/nhanes_2021_2023/standardized"
+"report_dir" = "../data/core6/nhanes_2021_2023/reports/harmonization"
+"dictionary_path" = "../data/core6/nhanes_2021_2023/metadata/dictionary.json"
+"rules_path" = "harmonization/nhanes_2021_2023_core6.toml"
+[["harmonization"."documents"]]
+"component" = "BPQ_L"
+"path" = "../data/raw/nhanes_2021_2023/documentation/BPQ_L_BPQ_L.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/BPQ_L.htm"
+[["harmonization"."documents"]]
+"component" = "DEMO_L"
+"path" = "../data/raw/nhanes_2021_2023/documentation/DEMO_L_DEMO_L.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DEMO_L.htm"
+[["harmonization"."documents"]]
+"component" = "DIQ_L"
+"path" = "../data/raw/nhanes_2021_2023/documentation/DIQ_L_DIQ_L.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/DIQ_L.htm"
+[["harmonization"."documents"]]
+"component" = "MCQ_L"
+"path" = "../data/raw/nhanes_2021_2023/documentation/MCQ_L_MCQ_L.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/MCQ_L.htm"
+[["harmonization"."documents"]]
+"component" = "SMQ_L"
+"path" = "../data/raw/nhanes_2021_2023/documentation/SMQ_L_SMQ_L.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/SMQ_L.htm"

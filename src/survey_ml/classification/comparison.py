@@ -1,4 +1,4 @@
-"""Common predictor representation for the four reviewed adult survey releases."""
+"""Common predictor representation for reviewed adult survey releases."""
 
 import pandas as pd
 
@@ -14,8 +14,10 @@ _COLUMNS = {
     "nhis": ("AGEP_A", "SEX_A", "SMKEV_A", "CHDEV_A", "MIEV_A", "STREV_A"),
 }
 _AGE_MAX = {
-    ("nhanes", "2015-2016"): 80, ("nhanes", "2017-2018"): 80,
-    ("nhis", "2023"): 85, ("nhis", "2024"): 85,
+    **{("nhanes", f"{year}-{year + 1}"): 85 for year in range(1999, 2007, 2)},
+    **{("nhanes", f"{year}-{year + 1}"): 80 for year in range(2007, 2019, 2)},
+    ("nhanes", "2021-2023"): 80,
+    **{("nhis", str(year)): 85 for year in range(2019, 2026)},
 }
 
 

@@ -1,4 +1,4 @@
-"""Check the registered four-release milestone against its reviewed task matrix."""
+"""Check registered comparison tasks against their matrix and source responses."""
 import csv
 from pathlib import Path
 from unittest.mock import Mock
@@ -10,7 +10,9 @@ from survey_ml.classification.settings import load_definition
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASES = {"2015-2016", "2017-2018", "2023", "2024"}
+MATRIX = ROOT / "docs/inventories/prediction_question_matrix.tsv"
+with MATRIX.open(encoding="utf-8", newline="") as stream:
+    PREPARED = [row for row in csv.DictReader(stream, delimiter="\t") if row["status"] == "core6_prepared"]
 
 
 def test_comparison_rejects_unreviewed_code_or_reversed_labels():
@@ -32,11 +34,14 @@ def test_comparison_rejects_unreviewed_code_or_reversed_labels():
 
 
 def test_core6_definitions_match_question_matrix():
-    matrix = ROOT / "docs/inventories/prediction_question_matrix.tsv"
-    with matrix.open(encoding="utf-8", newline="") as stream:
-        rows = [row for row in csv.DictReader(stream, delimiter="\t") if row["release"] in RELEASES]
-    assert len(rows) == 12
-    for row in rows:
+    questions = {"diabetes", "hypertension", "asthma"}
+    releases = {("nhanes", f"{year}-{year + 1}") for year in range(1999, 2019, 2)}
+    releases.add(("nhanes", "2021-2023"))
+    releases.update(("nhis", str(year)) for year in range(2019, 2026))
+    assert {(r["survey"], r["release"], r["question"]) for r in PREPARED} >= {
+        (survey, release, q) for survey, release in releases for q in questions
+    }
+    for row in PREPARED:
         group = f"{row['survey']}_{row['release'].replace('-', '_')}"
         name = f"{group}_{row['question']}_core6"
         definition, _ = load_definition(ROOT / "configs/classification" / f"{name}.toml")
@@ -51,8 +56,9 @@ def test_core6_definitions_match_question_matrix():
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("group", ["nhanes_2015_2016", "nhanes_2017_2018", "nhis_2023", "nhis_2024"])
-@pytest.mark.parametrize("question", ["asthma", "hypertension", "diabetes"])
+@pytest.mark.parametrize(("group", "question"), [
+    (row["survey"] + "_" + row["release"].replace("-", "_"), row["question"]) for row in PREPARED
+])
 def test_core6_comparison_against_original_responses(group, question):
     nhanes = group.startswith("nhanes")
     task_id = f"{group}_{question}_core6"
@@ -64,7 +70,8 @@ def test_core6_comparison_against_original_responses(group, question):
     original = pd.read_parquet(paths["original_path"], columns=[*features, target])
     numeric = original.apply(pd.to_numeric, errors="raise")
     age = numeric[features[0]]
-    eligible = age.between(20, 80 if nhanes else 85) & numeric[target].isin([1, 2])
+    age_limit = 80 if nhanes and int(group.split("_")[1]) >= 2007 else 85
+    eligible = age.between(20, age_limit) & numeric[target].isin([1, 2])
     assert set(task.observations.source_position) == set(original.index[eligible])
     assert len(task.audit) == len(original)
     expected_reason = numeric[target].map({
@@ -73,7 +80,8 @@ def test_core6_comparison_against_original_responses(group, question):
     })
     if nhanes and question == "diabetes":
         expected_reason.loc[numeric[target] == 3] = "target:borderline"
-    expected_reason.loc[~age.between(20, 80 if nhanes else 85).fillna(False)] = "age_below_20_or_missing"
+    expected_reason.loc[numeric[target].isna()] = "target_missing:unresolved"
+    expected_reason.loc[~age.between(20, age_limit).fillna(False)] = "age_below_20_or_missing"
     audited = task.audit.set_index("source_position").exclusion_reason.sort_index()
     assert expected_reason.notna().all()
     assert audited.equals(expected_reason)

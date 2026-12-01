@@ -1,0 +1,88 @@
+"schema_version" = 1
+["survey"]
+"name" = "nhanes"
+"release" = "2005-2006"
+"raw_dir" = "../data/raw/nhanes_2005_2006"
+"source_url" = "https://wwwn.cdc.gov/nchs/nhanes/default.aspx"
+["experiment"]
+"name" = "core6_release_expansion"
+"random_seed" = 42
+["ingestion"]
+"dataset_id" = "nhanes_2005_2006"
+"base_component" = "DEMO_D"
+"output_dir" = "../data/core6/nhanes_2005_2006/ingested"
+"report_dir" = "../data/core6/nhanes_2005_2006/reports/ingestion"
+"inventory_path" = "../docs/inventories/nhanes_2005_2006_core6.json"
+"collision_policy" = "error"
+[["ingestion"."components"]]
+"id" = "BPQ_D"
+"filename" = "BPQ_D.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/BPQ_D.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/BPQ_D.htm"
+"sha256" = "089b29fdfbc3d46a93c63e74cfc29376b3168556813d206119d471ee48991bac"
+[["ingestion"."components"]]
+"id" = "DEMO_D"
+"filename" = "DEMO_D.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/DEMO_D.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/DEMO_D.htm"
+"sha256" = "bf9cc79cce501b2fbe5aa8d5b403b618548d02d4aefeb528335cdd9f4c40a3af"
+[["ingestion"."components"]]
+"id" = "DIQ_D"
+"filename" = "DIQ_D.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/DIQ_D.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/DIQ_D.htm"
+"sha256" = "ac81ed56d09aadbe12df39c6991d9f4d9cfa04211aee4d103d38c981390b826e"
+[["ingestion"."components"]]
+"id" = "MCQ_D"
+"filename" = "MCQ_D.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/MCQ_D.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/MCQ_D.htm"
+"sha256" = "12bf5f557c97284e096a8cd8aefbc8e3ab9f12a410c2f50474c4dfddd2ebf6f4"
+[["ingestion"."components"]]
+"id" = "SMQ_D"
+"filename" = "SMQ_D.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQ_D.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQ_D.htm"
+"sha256" = "ef82433aca1a36ba2310a624ccdbaf195e2a258a88af0f284ef2a58d36be3011"
+["harmonization"]
+"input_path" = "../data/core6/nhanes_2005_2006/ingested/nhanes_2005_2006.parquet"
+"source_manifest" = "../data/core6/nhanes_2005_2006/reports/ingestion/nhanes_2005_2006/20261201T064408_75cf6698/manifest.json"
+"output_dir" = "../data/core6/nhanes_2005_2006/standardized"
+"report_dir" = "../data/core6/nhanes_2005_2006/reports/harmonization"
+"dictionary_path" = "../data/core6/nhanes_2005_2006/metadata/dictionary.json"
+"rules_path" = "harmonization/nhanes_2005_2006_core6.toml"
+[["harmonization"."documents"]]
+"component" = "BPQ_D"
+"path" = "../data/raw/nhanes_2005_2006/documentation/BPQ_D_BPQ_D.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/BPQ_D.htm"
+[["harmonization"."documents"]]
+"component" = "DEMO_D"
+"path" = "../data/raw/nhanes_2005_2006/documentation/DEMO_D_DEMO_D.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/DEMO_D.htm"
+[["harmonization"."documents"]]
+"component" = "DIQ_D"
+"path" = "../data/raw/nhanes_2005_2006/documentation/DIQ_D_DIQ_D.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/DIQ_D.htm"
+[["harmonization"."documents"]]
+"component" = "MCQ_D"
+"path" = "../data/raw/nhanes_2005_2006/documentation/MCQ_D_MCQ_D.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/MCQ_D.htm"
+[["harmonization"."documents"]]
+"component" = "SMQ_D"
+"path" = "../data/raw/nhanes_2005_2006/documentation/SMQ_D_SMQ_D.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2005/DataFiles/SMQ_D.htm"

@@ -1,5 +1,670 @@
 [
   {
+    "dataset_id": "nhanes_1999_2000_asthma_core6",
+    "input_rows": 9965,
+    "retained": 4875,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5085,
+      "included": 4875,
+      "target_missing:unknown": 5
+    },
+    "classes": {
+      "0": 4361,
+      "1": 514
+    },
+    "partitions": {
+      "train": 3888,
+      "test": 987
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 15,
+      "MCQ160C": 33,
+      "MCQ160E": 16,
+      "MCQ160F": 3
+    },
+    "definition_sha256": "1c1addcf7a3a621aa16d174244f6a72d2d25addfd6a0266475703a099591d7be"
+  },
+  {
+    "dataset_id": "nhanes_1999_2000_diabetes_core6",
+    "input_rows": 9965,
+    "retained": 4817,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5085,
+      "included": 4817,
+      "target:borderline": 57,
+      "target_missing:unknown": 3,
+      "target_missing:unresolved": 2,
+      "target_missing:refused": 1
+    },
+    "classes": {
+      "0": 4337,
+      "1": 480
+    },
+    "partitions": {
+      "train": 3844,
+      "test": 973
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 11,
+      "MCQ160C": 30,
+      "MCQ160E": 15,
+      "MCQ160F": 3
+    },
+    "definition_sha256": "8edcd2d502a085af91f6fcf761d7d11af9257e2ec17acd127b6e0cb81f334a2b"
+  },
+  {
+    "dataset_id": "nhanes_1999_2000_hypertension_core6",
+    "input_rows": 9965,
+    "retained": 4814,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5085,
+      "included": 4814,
+      "target_missing:unresolved": 57,
+      "target_missing:unknown": 9
+    },
+    "classes": {
+      "0": 3327,
+      "1": 1487
+    },
+    "partitions": {
+      "train": 3869,
+      "test": 945
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 11,
+      "MCQ160C": 33,
+      "MCQ160E": 16,
+      "MCQ160F": 3
+    },
+    "definition_sha256": "c4b789ab9936f74d6b091b9c2936125f451136b6a2b52d4fc71490e5a33c7edf"
+  },
+  {
+    "dataset_id": "nhanes_2001_2002_asthma_core6",
+    "input_rows": 11039,
+    "retained": 5407,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5628,
+      "included": 5407,
+      "target_missing:unknown": 4
+    },
+    "classes": {
+      "0": 4867,
+      "1": 540
+    },
+    "partitions": {
+      "train": 4332,
+      "test": 1075
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 14,
+      "MCQ160C": 39,
+      "MCQ160E": 12,
+      "MCQ160F": 10
+    },
+    "definition_sha256": "9236fb19a3e4ed4088724c96c2d52d3252e845acd0ca1d7458145e7b3e50bb76"
+  },
+  {
+    "dataset_id": "nhanes_2001_2002_diabetes_core6",
+    "input_rows": 11039,
+    "retained": 5333,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5628,
+      "included": 5333,
+      "target:borderline": 76,
+      "target_missing:unknown": 1,
+      "target_missing:unresolved": 1
+    },
+    "classes": {
+      "0": 4822,
+      "1": 511
+    },
+    "partitions": {
+      "train": 4269,
+      "test": 1064
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 13,
+      "MCQ160C": 36,
+      "MCQ160E": 9,
+      "MCQ160F": 9
+    },
+    "definition_sha256": "74ef11ed7c3d767e0a4f539e247c964cf38c630621e8341a19599b68a24f0446"
+  },
+  {
+    "dataset_id": "nhanes_2001_2002_hypertension_core6",
+    "input_rows": 11039,
+    "retained": 5346,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5628,
+      "included": 5346,
+      "target_missing:unresolved": 58,
+      "target_missing:unknown": 7
+    },
+    "classes": {
+      "0": 3708,
+      "1": 1638
+    },
+    "partitions": {
+      "train": 4270,
+      "test": 1076
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 11,
+      "MCQ160C": 39,
+      "MCQ160E": 11,
+      "MCQ160F": 9
+    },
+    "definition_sha256": "024eb5cb9c85434afa528fafa4b7c4d80bbd7eaf572bf838335664f0bc85bfc5"
+  },
+  {
+    "dataset_id": "nhanes_2003_2004_asthma_core6",
+    "input_rows": 10122,
+    "retained": 5034,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5081,
+      "included": 5034,
+      "target_missing:unknown": 7
+    },
+    "classes": {
+      "0": 4432,
+      "1": 602
+    },
+    "partitions": {
+      "train": 4014,
+      "test": 1020
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 29,
+      "MCQ160E": 11,
+      "MCQ160F": 8
+    },
+    "definition_sha256": "628f0d9a4ed108c647d98cfedda743f0c591e986cea96fc212a7b015c493e186"
+  },
+  {
+    "dataset_id": "nhanes_2003_2004_diabetes_core6",
+    "input_rows": 10122,
+    "retained": 4970,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5081,
+      "included": 4970,
+      "target:borderline": 68,
+      "target_missing:unknown": 3
+    },
+    "classes": {
+      "0": 4425,
+      "1": 545
+    },
+    "partitions": {
+      "train": 3969,
+      "test": 1001
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 27,
+      "MCQ160E": 11,
+      "MCQ160F": 8
+    },
+    "definition_sha256": "b9f75480aeae1af3b31fd73cfd380e93a318663d3ed77df25c273033ebc219e1"
+  },
+  {
+    "dataset_id": "nhanes_2003_2004_hypertension_core6",
+    "input_rows": 10122,
+    "retained": 4987,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5081,
+      "included": 4987,
+      "target_missing:unresolved": 40,
+      "target_missing:unknown": 14
+    },
+    "classes": {
+      "0": 3238,
+      "1": 1749
+    },
+    "partitions": {
+      "train": 3989,
+      "test": 998
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 29,
+      "MCQ160E": 11,
+      "MCQ160F": 8
+    },
+    "definition_sha256": "db504ecdc2f6d8dd5c536e127c823f1e09136cfccb9dd6e35cdf8a1e2aed92ee"
+  },
+  {
+    "dataset_id": "nhanes_2005_2006_asthma_core6",
+    "input_rows": 10348,
+    "retained": 4972,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5369,
+      "included": 4972,
+      "target_missing:unknown": 7
+    },
+    "classes": {
+      "0": 4322,
+      "1": 650
+    },
+    "partitions": {
+      "train": 3995,
+      "test": 977
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 25,
+      "MCQ160E": 7,
+      "MCQ160F": 9
+    },
+    "definition_sha256": "feb244d1502c44fc8d1c755a2b633ab7db1cc5fcbf508037defeeed96eb4657d"
+  },
+  {
+    "dataset_id": "nhanes_2005_2006_diabetes_core6",
+    "input_rows": 10348,
+    "retained": 4886,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5369,
+      "included": 4886,
+      "target:borderline": 87,
+      "target_missing:unknown": 6
+    },
+    "classes": {
+      "0": 4377,
+      "1": 509
+    },
+    "partitions": {
+      "train": 3906,
+      "test": 980
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 20,
+      "MCQ160E": 7,
+      "MCQ160F": 9
+    },
+    "definition_sha256": "993bfceeba77dcf976758112970e1619c8ab7a8c1ff743e7399d30bbb06f3e3f"
+  },
+  {
+    "dataset_id": "nhanes_2005_2006_hypertension_core6",
+    "input_rows": 10348,
+    "retained": 4964,
+    "exclusion_counts": {
+      "age_below_20_or_missing": 5369,
+      "included": 4964,
+      "target_missing:unknown": 15
+    },
+    "classes": {
+      "0": 3390,
+      "1": 1574
+    },
+    "partitions": {
+      "train": 3981,
+      "test": 983
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 24,
+      "MCQ160E": 7,
+      "MCQ160F": 9
+    },
+    "definition_sha256": "5539e1dd85329704425adb99f4e317d8fe03205952e588a4cd887e9e6be6e8f2"
+  },
+  {
+    "dataset_id": "nhanes_2007_2008_asthma_core6",
+    "input_rows": 10149,
+    "retained": 5929,
+    "exclusion_counts": {
+      "included": 5929,
+      "age_below_20_or_missing": 4214,
+      "target_missing:unknown": 5,
+      "target_missing:refused": 1
+    },
+    "classes": {
+      "0": 5155,
+      "1": 774
+    },
+    "partitions": {
+      "train": 4733,
+      "test": 1196
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 5,
+      "MCQ160C": 27,
+      "MCQ160E": 10,
+      "MCQ160F": 16
+    },
+    "definition_sha256": "c0ed0d80f0aae8a90821d080db1ef7e6c4a8703b4768b2976d1f068694103ff9"
+  },
+  {
+    "dataset_id": "nhanes_2007_2008_diabetes_core6",
+    "input_rows": 10149,
+    "retained": 5833,
+    "exclusion_counts": {
+      "included": 5833,
+      "age_below_20_or_missing": 4214,
+      "target:borderline": 96,
+      "target_missing:unknown": 6
+    },
+    "classes": {
+      "0": 5076,
+      "1": 757
+    },
+    "partitions": {
+      "train": 4669,
+      "test": 1164
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 28,
+      "MCQ160E": 10,
+      "MCQ160F": 18
+    },
+    "definition_sha256": "e32217a803235595def2f8d07843fbaffadfdda81ddc7e7114a1e532ca73f89a"
+  },
+  {
+    "dataset_id": "nhanes_2007_2008_hypertension_core6",
+    "input_rows": 10149,
+    "retained": 5929,
+    "exclusion_counts": {
+      "included": 5929,
+      "age_below_20_or_missing": 4214,
+      "target_missing:unknown": 6
+    },
+    "classes": {
+      "0": 3805,
+      "1": 2124
+    },
+    "partitions": {
+      "train": 4720,
+      "test": 1209
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 29,
+      "MCQ160E": 11,
+      "MCQ160F": 18
+    },
+    "definition_sha256": "29e9191f4a82ef2bf00938aafb05db263ead00981f2bb69b22c91853c9e5c6bb"
+  },
+  {
+    "dataset_id": "nhanes_2009_2010_asthma_core6",
+    "input_rows": 10537,
+    "retained": 6211,
+    "exclusion_counts": {
+      "included": 6211,
+      "age_below_20_or_missing": 4319,
+      "target_missing:unknown": 7
+    },
+    "classes": {
+      "0": 5364,
+      "1": 847
+    },
+    "partitions": {
+      "train": 4973,
+      "test": 1238
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 0,
+      "MCQ160C": 27,
+      "MCQ160E": 16,
+      "MCQ160F": 7
+    },
+    "definition_sha256": "5dc3e23487047fbf22b0323f5241b40dcb43cac0ddbebcceb1fa8c30432b60b7"
+  },
+  {
+    "dataset_id": "nhanes_2009_2010_diabetes_core6",
+    "input_rows": 10537,
+    "retained": 6092,
+    "exclusion_counts": {
+      "included": 6092,
+      "age_below_20_or_missing": 4319,
+      "target:borderline": 122,
+      "target_missing:unknown": 4
+    },
+    "classes": {
+      "0": 5367,
+      "1": 725
+    },
+    "partitions": {
+      "train": 4876,
+      "test": 1216
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 0,
+      "MCQ160C": 26,
+      "MCQ160E": 17,
+      "MCQ160F": 7
+    },
+    "definition_sha256": "8a7a4b77672874755fa97e39e43f4f8c1f16ce00c4e11ad49cfc0e3ec44d2d9c"
+  },
+  {
+    "dataset_id": "nhanes_2009_2010_hypertension_core6",
+    "input_rows": 10537,
+    "retained": 6206,
+    "exclusion_counts": {
+      "included": 6206,
+      "age_below_20_or_missing": 4319,
+      "target_missing:unknown": 12
+    },
+    "classes": {
+      "0": 4014,
+      "1": 2192
+    },
+    "partitions": {
+      "train": 4963,
+      "test": 1243
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 0,
+      "MCQ160C": 27,
+      "MCQ160E": 16,
+      "MCQ160F": 7
+    },
+    "definition_sha256": "1e688818950e46acadd62969f5d564cca428ecaea4ee78b2cadbe0c6ccc8fbc6"
+  },
+  {
+    "dataset_id": "nhanes_2011_2012_asthma_core6",
+    "input_rows": 9756,
+    "retained": 5556,
+    "exclusion_counts": {
+      "included": 5556,
+      "age_below_20_or_missing": 4196,
+      "target_missing:unknown": 3,
+      "target_missing:refused": 1
+    },
+    "classes": {
+      "0": 4746,
+      "1": 810
+    },
+    "partitions": {
+      "train": 4449,
+      "test": 1107
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 21,
+      "MCQ160E": 7,
+      "MCQ160F": 4
+    },
+    "definition_sha256": "2ab4c8bb09b286b223caf7b809ddbcf315d1ec909606e3297c2b5790eab6fae1"
+  },
+  {
+    "dataset_id": "nhanes_2011_2012_diabetes_core6",
+    "input_rows": 9756,
+    "retained": 5438,
+    "exclusion_counts": {
+      "included": 5438,
+      "age_below_20_or_missing": 4196,
+      "target:borderline": 117,
+      "target_missing:unknown": 4,
+      "target_missing:refused": 1
+    },
+    "classes": {
+      "0": 4734,
+      "1": 704
+    },
+    "partitions": {
+      "train": 4362,
+      "test": 1076
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 6,
+      "MCQ160C": 20,
+      "MCQ160E": 6,
+      "MCQ160F": 3
+    },
+    "definition_sha256": "ee7a8e6dfa59313260447a561d418b440ac87199feabe6eff9a033a2ff107979"
+  },
+  {
+    "dataset_id": "nhanes_2011_2012_hypertension_core6",
+    "input_rows": 9756,
+    "retained": 5552,
+    "exclusion_counts": {
+      "included": 5552,
+      "age_below_20_or_missing": 4196,
+      "target_missing:unknown": 8
+    },
+    "classes": {
+      "0": 3549,
+      "1": 2003
+    },
+    "partitions": {
+      "train": 4422,
+      "test": 1130
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 7,
+      "MCQ160C": 22,
+      "MCQ160E": 7,
+      "MCQ160F": 5
+    },
+    "definition_sha256": "78fd6764c40f5af0ae642d48738314528c18860893b7b1ad04ff6483f7cb2714"
+  },
+  {
+    "dataset_id": "nhanes_2013_2014_asthma_core6",
+    "input_rows": 10175,
+    "retained": 5764,
+    "exclusion_counts": {
+      "included": 5764,
+      "age_below_20_or_missing": 4406,
+      "target_missing:unknown": 5
+    },
+    "classes": {
+      "0": 4886,
+      "1": 878
+    },
+    "partitions": {
+      "train": 4612,
+      "test": 1152
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 2,
+      "MCQ160C": 18,
+      "MCQ160E": 3,
+      "MCQ160F": 5
+    },
+    "definition_sha256": "f439ee1ab51c2b5d2004467d1018b42fe8adfbac40c86acfc0770ff2b9248898"
+  },
+  {
+    "dataset_id": "nhanes_2013_2014_diabetes_core6",
+    "input_rows": 10175,
+    "retained": 5592,
+    "exclusion_counts": {
+      "included": 5592,
+      "age_below_20_or_missing": 4406,
+      "target:borderline": 174,
+      "target_missing:unknown": 3
+    },
+    "classes": {
+      "0": 4870,
+      "1": 722
+    },
+    "partitions": {
+      "train": 4469,
+      "test": 1123
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 2,
+      "MCQ160C": 18,
+      "MCQ160E": 2,
+      "MCQ160F": 5
+    },
+    "definition_sha256": "0470bd06a1e131726572d8ca8b34bf9d62ec9d27ea9262926539082ab337af07"
+  },
+  {
+    "dataset_id": "nhanes_2013_2014_hypertension_core6",
+    "input_rows": 10175,
+    "retained": 5765,
+    "exclusion_counts": {
+      "included": 5765,
+      "age_below_20_or_missing": 4406,
+      "target_missing:unknown": 4
+    },
+    "classes": {
+      "0": 3620,
+      "1": 2145
+    },
+    "partitions": {
+      "train": 4619,
+      "test": 1146
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 2,
+      "MCQ160C": 18,
+      "MCQ160E": 3,
+      "MCQ160F": 5
+    },
+    "definition_sha256": "dbdb52385a558451043c0f3051c2264e110bd12bb4db1f1bd97965e9e1dd6282"
+  },
+  {
     "dataset_id": "nhanes_2015_2016_asthma_core6",
     "input_rows": 9971,
     "retained": 5715,
@@ -162,6 +827,427 @@
       "MCQ160F": 10
     },
     "definition_sha256": "9109e56fe20a8d99c072b47ebaa104e80fdade7322cbc5fe7a169eaaeb52bb1f"
+  },
+  {
+    "dataset_id": "nhanes_2021_2023_asthma_core6",
+    "input_rows": 11933,
+    "retained": 7800,
+    "exclusion_counts": {
+      "included": 7800,
+      "age_below_20_or_missing": 4124,
+      "target_missing:unknown": 9
+    },
+    "classes": {
+      "0": 6387,
+      "1": 1413
+    },
+    "partitions": {
+      "train": 6257,
+      "test": 1543
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 29,
+      "MCQ160C": 35,
+      "MCQ160E": 14,
+      "MCQ160F": 23
+    },
+    "definition_sha256": "a8a5a378e1466f09101f4ba05f87ea2b96e6449b8fe452d09a31385c180472e3"
+  },
+  {
+    "dataset_id": "nhanes_2021_2023_diabetes_core6",
+    "input_rows": 11933,
+    "retained": 7536,
+    "exclusion_counts": {
+      "included": 7536,
+      "age_below_20_or_missing": 4124,
+      "target:borderline": 270,
+      "target_missing:unresolved": 2,
+      "target_missing:unknown": 1
+    },
+    "classes": {
+      "0": 6466,
+      "1": 1070
+    },
+    "partitions": {
+      "train": 6042,
+      "test": 1494
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 27,
+      "MCQ160C": 33,
+      "MCQ160E": 14,
+      "MCQ160F": 20
+    },
+    "definition_sha256": "31af642035bfc311f0a78573545c9697dd22a7ef9329eddc5b6bf03076b0dd04"
+  },
+  {
+    "dataset_id": "nhanes_2021_2023_hypertension_core6",
+    "input_rows": 11933,
+    "retained": 7796,
+    "exclusion_counts": {
+      "included": 7796,
+      "age_below_20_or_missing": 4124,
+      "target_missing:unknown": 10,
+      "target_missing:unresolved": 2,
+      "target_missing:refused": 1
+    },
+    "classes": {
+      "0": 4852,
+      "1": 2944
+    },
+    "partitions": {
+      "train": 6244,
+      "test": 1552
+    },
+    "missing_predictors": {
+      "RIDAGEYR": 0,
+      "RIAGENDR": 0,
+      "SMQ020": 27,
+      "MCQ160C": 35,
+      "MCQ160E": 14,
+      "MCQ160F": 23
+    },
+    "definition_sha256": "d0251410ac52f4706fe3f2bc0895e4d47e383cf7db4f9319358971ab66c13995"
+  },
+  {
+    "dataset_id": "nhis_2019_asthma_core6",
+    "input_rows": 31997,
+    "retained": 31339,
+    "exclusion_counts": {
+      "included": 31339,
+      "age_below_20_or_missing": 611,
+      "target_missing:refused": 29,
+      "target_missing:unknown": 18
+    },
+    "classes": {
+      "0": 27216,
+      "1": 4123
+    },
+    "partitions": {
+      "train": 25073,
+      "test": 6266
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 749,
+      "CHDEV_A": 70,
+      "MIEV_A": 19,
+      "STREV_A": 19
+    },
+    "definition_sha256": "702a48f46c426d3f4fd564a0d2336b6190047f23ca01986e3bf165238a761e36"
+  },
+  {
+    "dataset_id": "nhis_2019_diabetes_core6",
+    "input_rows": 31997,
+    "retained": 31341,
+    "exclusion_counts": {
+      "included": 31341,
+      "age_below_20_or_missing": 611,
+      "target_missing:refused": 32,
+      "target_missing:unknown": 13
+    },
+    "classes": {
+      "0": 27993,
+      "1": 3348
+    },
+    "partitions": {
+      "train": 25015,
+      "test": 6326
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 748,
+      "CHDEV_A": 69,
+      "MIEV_A": 18,
+      "STREV_A": 18
+    },
+    "definition_sha256": "49e558bc1a229c74a9c7ba3e71fa7c75eee09c59f5f5ba0eafdc3fbcd4c23a8d"
+  },
+  {
+    "dataset_id": "nhis_2019_hypertension_core6",
+    "input_rows": 31997,
+    "retained": 31330,
+    "exclusion_counts": {
+      "included": 31330,
+      "age_below_20_or_missing": 611,
+      "target_missing:refused": 33,
+      "target_missing:unknown": 23
+    },
+    "classes": {
+      "0": 19891,
+      "1": 11439
+    },
+    "partitions": {
+      "train": 25086,
+      "test": 6244
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 753,
+      "CHDEV_A": 72,
+      "MIEV_A": 20,
+      "STREV_A": 21
+    },
+    "definition_sha256": "4b2aacc93ff3528f8a53da07ca1be08d73ff194a7337f4a4fadffa4059c517f9"
+  },
+  {
+    "dataset_id": "nhis_2020_asthma_core6",
+    "input_rows": 31568,
+    "retained": 31130,
+    "exclusion_counts": {
+      "included": 31130,
+      "age_below_20_or_missing": 411,
+      "target_missing:unknown": 14,
+      "target_missing:refused": 13
+    },
+    "classes": {
+      "0": 26862,
+      "1": 4268
+    },
+    "partitions": {
+      "train": 24918,
+      "test": 6212
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 565,
+      "CHDEV_A": 62,
+      "MIEV_A": 22,
+      "STREV_A": 14
+    },
+    "definition_sha256": "40a658defcf3d432dc2220839057ca38618f68e6094efb34626fe4da79c8afa8"
+  },
+  {
+    "dataset_id": "nhis_2020_diabetes_core6",
+    "input_rows": 31568,
+    "retained": 31126,
+    "exclusion_counts": {
+      "included": 31126,
+      "age_below_20_or_missing": 411,
+      "target_missing:refused": 17,
+      "target_missing:unknown": 14
+    },
+    "classes": {
+      "0": 27775,
+      "1": 3351
+    },
+    "partitions": {
+      "train": 24893,
+      "test": 6233
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 566,
+      "CHDEV_A": 65,
+      "MIEV_A": 22,
+      "STREV_A": 15
+    },
+    "definition_sha256": "3b8773afb963a55592911d1d4948ee8395b27e812ee278d46d6cd8367af4c66b"
+  },
+  {
+    "dataset_id": "nhis_2020_hypertension_core6",
+    "input_rows": 31568,
+    "retained": 31109,
+    "exclusion_counts": {
+      "included": 31109,
+      "age_below_20_or_missing": 411,
+      "target_missing:unknown": 25,
+      "target_missing:refused": 23
+    },
+    "classes": {
+      "0": 19650,
+      "1": 11459
+    },
+    "partitions": {
+      "train": 24864,
+      "test": 6245
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 560,
+      "CHDEV_A": 64,
+      "MIEV_A": 26,
+      "STREV_A": 18
+    },
+    "definition_sha256": "3cba7584da93c4ed6b9c5a6a6765cb7f270a964bdd09f3581033fb01d5ef2367"
+  },
+  {
+    "dataset_id": "nhis_2021_asthma_core6",
+    "input_rows": 29482,
+    "retained": 28901,
+    "exclusion_counts": {
+      "included": 28901,
+      "age_below_20_or_missing": 559,
+      "target_missing:refused": 13,
+      "target_missing:unknown": 9
+    },
+    "classes": {
+      "0": 24938,
+      "1": 3963
+    },
+    "partitions": {
+      "train": 23091,
+      "test": 5810
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 857,
+      "CHDEV_A": 63,
+      "MIEV_A": 15,
+      "STREV_A": 23
+    },
+    "definition_sha256": "30cbbb6158dc0a1d86fa7e546c4c55dd7bbe60fef6eee7f9572f92f65bab6406"
+  },
+  {
+    "dataset_id": "nhis_2021_diabetes_core6",
+    "input_rows": 29482,
+    "retained": 28895,
+    "exclusion_counts": {
+      "included": 28895,
+      "age_below_20_or_missing": 559,
+      "target_missing:refused": 17,
+      "target_missing:unknown": 11
+    },
+    "classes": {
+      "0": 25771,
+      "1": 3124
+    },
+    "partitions": {
+      "train": 23143,
+      "test": 5752
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 857,
+      "CHDEV_A": 62,
+      "MIEV_A": 15,
+      "STREV_A": 23
+    },
+    "definition_sha256": "5c920d8c9dfba11e0a1f2c05ab31c219e05d1beb6a7f0a66d9937b1d5d7ab66d"
+  },
+  {
+    "dataset_id": "nhis_2021_hypertension_core6",
+    "input_rows": 29482,
+    "retained": 28877,
+    "exclusion_counts": {
+      "included": 28877,
+      "age_below_20_or_missing": 559,
+      "target_missing:refused": 27,
+      "target_missing:unknown": 19
+    },
+    "classes": {
+      "0": 18260,
+      "1": 10617
+    },
+    "partitions": {
+      "train": 23218,
+      "test": 5659
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 2,
+      "SMKEV_A": 851,
+      "CHDEV_A": 55,
+      "MIEV_A": 11,
+      "STREV_A": 20
+    },
+    "definition_sha256": "3b71ab3dba8519fb8c6f932d3e44ad8573388143a8713b87697f743ce9de2f6e"
+  },
+  {
+    "dataset_id": "nhis_2022_asthma_core6",
+    "input_rows": 27651,
+    "retained": 27146,
+    "exclusion_counts": {
+      "included": 27146,
+      "age_below_20_or_missing": 479,
+      "target_missing:refused": 18,
+      "target_missing:unknown": 8
+    },
+    "classes": {
+      "0": 23332,
+      "1": 3814
+    },
+    "partitions": {
+      "train": 21724,
+      "test": 5422
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 3,
+      "SMKEV_A": 692,
+      "CHDEV_A": 62,
+      "MIEV_A": 23,
+      "STREV_A": 20
+    },
+    "definition_sha256": "c7d81e9c75040dfc7b4908dbb2d0592463e4c387ba7e5d61942848e6277e361b"
+  },
+  {
+    "dataset_id": "nhis_2022_diabetes_core6",
+    "input_rows": 27651,
+    "retained": 27143,
+    "exclusion_counts": {
+      "included": 27143,
+      "age_below_20_or_missing": 479,
+      "target_missing:refused": 20,
+      "target_missing:unknown": 9
+    },
+    "classes": {
+      "0": 24204,
+      "1": 2939
+    },
+    "partitions": {
+      "train": 21757,
+      "test": 5386
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 3,
+      "SMKEV_A": 693,
+      "CHDEV_A": 59,
+      "MIEV_A": 22,
+      "STREV_A": 19
+    },
+    "definition_sha256": "97d3723aef71eb18c8fae06c30b733754ae04984fdcd4dcc222f6771dea1452f"
+  },
+  {
+    "dataset_id": "nhis_2022_hypertension_core6",
+    "input_rows": 27651,
+    "retained": 27128,
+    "exclusion_counts": {
+      "included": 27128,
+      "age_below_20_or_missing": 479,
+      "target_missing:refused": 31,
+      "target_missing:unknown": 13
+    },
+    "classes": {
+      "0": 17004,
+      "1": 10124
+    },
+    "partitions": {
+      "train": 21763,
+      "test": 5365
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 3,
+      "SMKEV_A": 692,
+      "CHDEV_A": 58,
+      "MIEV_A": 23,
+      "STREV_A": 22
+    },
+    "definition_sha256": "2bf0381e1ab85f5843cd89677adbd7e333bc939b262b11e4a167c8075a67b7a0"
   },
   {
     "dataset_id": "nhis_2023_asthma_core6",
@@ -330,5 +1416,89 @@
       "STREV_A": 13
     },
     "definition_sha256": "ed66fc233cfa0a8f177e05ad4395ac78036b3a81db130713e63433759378cc06"
+  },
+  {
+    "dataset_id": "nhis_2025_asthma_core6",
+    "input_rows": 24215,
+    "retained": 23783,
+    "exclusion_counts": {
+      "included": 23783,
+      "age_below_20_or_missing": 408,
+      "target_missing:refused": 18,
+      "target_missing:unknown": 6
+    },
+    "classes": {
+      "0": 20362,
+      "1": 3421
+    },
+    "partitions": {
+      "train": 18940,
+      "test": 4843
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 24,
+      "SMKEV_A": 655,
+      "CHDEV_A": 56,
+      "MIEV_A": 15,
+      "STREV_A": 19
+    },
+    "definition_sha256": "af2ea54a6fa1989f8660882ff6ddc54669d6d9afb96853139b8a66de2509662d"
+  },
+  {
+    "dataset_id": "nhis_2025_diabetes_core6",
+    "input_rows": 24215,
+    "retained": 23782,
+    "exclusion_counts": {
+      "included": 23782,
+      "age_below_20_or_missing": 408,
+      "target_missing:refused": 16,
+      "target_missing:unknown": 9
+    },
+    "classes": {
+      "0": 21085,
+      "1": 2697
+    },
+    "partitions": {
+      "train": 19051,
+      "test": 4731
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 24,
+      "SMKEV_A": 655,
+      "CHDEV_A": 56,
+      "MIEV_A": 14,
+      "STREV_A": 18
+    },
+    "definition_sha256": "b31a26fa523f8b91b95f3dfb421434e77b92736566b949d25f9ec47b027802c4"
+  },
+  {
+    "dataset_id": "nhis_2025_hypertension_core6",
+    "input_rows": 24215,
+    "retained": 23758,
+    "exclusion_counts": {
+      "included": 23758,
+      "age_below_20_or_missing": 408,
+      "target_missing:refused": 30,
+      "target_missing:unknown": 19
+    },
+    "classes": {
+      "0": 14466,
+      "1": 9292
+    },
+    "partitions": {
+      "train": 19047,
+      "test": 4711
+    },
+    "missing_predictors": {
+      "AGEP_A": 0,
+      "SEX_A": 24,
+      "SMKEV_A": 653,
+      "CHDEV_A": 53,
+      "MIEV_A": 13,
+      "STREV_A": 17
+    },
+    "definition_sha256": "647a28cdeb6e1d9f05d0c53a2de9a4be893755795ade2ea2091195d7ca83958a"
   }
 ]

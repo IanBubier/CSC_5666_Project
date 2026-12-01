@@ -1,0 +1,41 @@
+{
+  "source": "nhis",
+  "release": "2020",
+  "files": [
+    {
+      "id": "adult",
+      "filename": "adult20csv.zip",
+      "format": "csv_zip",
+      "structure": "respondent",
+      "url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHIS/2020/adult20csv.zip",
+      "documentation_url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2020/adult-summary.pdf",
+      "sha256": "a517a49fa93285bef61ff4e849a0d4b5aa6fa99a1998c6caa716bfc9b5d984fe"
+    }
+  ],
+  "acquisition": [
+    {
+      "url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHIS/2020/adult20csv.zip",
+      "sha256": "a517a49fa93285bef61ff4e849a0d4b5aa6fa99a1998c6caa716bfc9b5d984fe",
+      "path": "data/raw/nhis_2020/adult20csv.zip",
+      "retrieved_at_utc": "2026-12-01T06:41:05.995314+00:00"
+    },
+    {
+      "url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2020/adult-codebook.pdf",
+      "sha256": "2fa74451239e279d1c69ebed590b42719255f16790072fc448e99e1f68efd324",
+      "path": "data/raw/nhis_2020/documentation/adult-codebook.pdf",
+      "retrieved_at_utc": "2026-12-01T06:41:06.295584+00:00"
+    },
+    {
+      "url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Program_Code/NHIS/2020/Adult.sas",
+      "sha256": "98ee04250ea5f2d03e6e5d749c717c0bf8078fff040f7bbc452f16263dfff119",
+      "path": "data/raw/nhis_2020/documentation/Adult.sas",
+      "retrieved_at_utc": "2026-12-01T06:41:05.405339+00:00"
+    },
+    {
+      "url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2020/adult-summary.pdf",
+      "sha256": "f3dbc7b6dd4376736ea708223b9d5fd2a2e97e59cb70ea69ec0a3b0d1e837331",
+      "path": "data/raw/nhis_2020/documentation/adult_adult-summary.pdf",
+      "retrieved_at_utc": "2026-12-01T06:41:06.225523+00:00"
+    }
+  ]
+}

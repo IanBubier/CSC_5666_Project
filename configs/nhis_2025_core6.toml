@@ -1,0 +1,42 @@
+"schema_version" = 1
+["survey"]
+"name" = "nhis"
+"release" = "2025"
+"raw_dir" = "../data/raw/nhis_2025"
+"source_url" = "https://www.cdc.gov/nchs/nhis/documentation/index.html"
+["experiment"]
+"name" = "core6_release_expansion"
+"random_seed" = 42
+["ingestion"]
+"dataset_id" = "nhis_2025"
+"base_component" = "adult"
+"output_dir" = "../data/core6/nhis_2025/ingested"
+"report_dir" = "../data/core6/nhis_2025/reports/ingestion"
+"inventory_path" = "../docs/inventories/nhis_2025_core6.json"
+"collision_policy" = "error"
+[["ingestion"."components"]]
+"id" = "adult"
+"filename" = "adult25csv.zip"
+"format" = "csv_zip"
+"structure" = "respondent"
+"url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHIS/2025/adult25csv.zip"
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2025/adult-summary.pdf"
+"sha256" = "94d5477ffc3a03e292a3000da8eb5ad71626ae8032bbaa98c9711b7a3b572570"
+["harmonization"]
+"input_path" = "../data/core6/nhis_2025/ingested/nhis_2025.parquet"
+"source_manifest" = "../data/core6/nhis_2025/reports/ingestion/nhis_2025/20261201T064836_fc87cafa/manifest.json"
+"output_dir" = "../data/core6/nhis_2025/standardized"
+"report_dir" = "../data/core6/nhis_2025/reports/harmonization"
+"dictionary_path" = "../data/core6/nhis_2025/metadata/dictionary.json"
+"rules_path" = "harmonization/nhis_2025_core6.toml"
+[["harmonization"."documents"]]
+"component" = "adult"
+"path" = "../data/raw/nhis_2025/documentation/Adult.sas"
+"format" = "nhis_sas"
+"url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Program_Code/NHIS/2025/Adult.sas"
+"encoding" = "utf-8-sig"
+[["harmonization"."documents"]]
+"component" = "adult"
+"path" = "../data/raw/nhis_2025/documentation/adult-codebook.pdf"
+"format" = "nhis_pdf"
+"url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2025/adult-codebook.pdf"

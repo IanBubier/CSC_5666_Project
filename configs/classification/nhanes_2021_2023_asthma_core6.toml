@@ -1,0 +1,44 @@
+["task"]
+"dataset_id" = "nhanes_2021_2023_asthma_core6"
+"version" = "1"
+"output_dir" = "../../data/core6/nhanes_2021_2023/classification"
+"population" = "Adults aged 20 or older with a valid yes/no response to MCQ010."
+"relationship" = "Tasks sharing this source_group_id may reuse respondents and must be grouped in future meta-evaluation. Surveys are not pooled."
+"survey_design" = "Unweighted cross-sectional adult interview classification; protected identifiers, weights and design fields remain outside X."
+["source"]
+"name" = "nhanes"
+"release" = "2021-2023"
+"source_group_id" = "nhanes_2021_2023"
+"identifier" = "SEQN"
+"input_path" = "../../data/core6/nhanes_2021_2023/standardized/nhanes_2021_2023.parquet"
+"original_path" = "../../data/core6/nhanes_2021_2023/ingested/nhanes_2021_2023.parquet"
+"missingness_path" = "../../data/core6/nhanes_2021_2023/standardized/nhanes_2021_2023.missingness.parquet"
+"dictionary_path" = "../../data/core6/nhanes_2021_2023/reports/harmonization/nhanes_2021_2023/20261201T064455_04170113/dictionary.json"
+"manifest_path" = "../../data/core6/nhanes_2021_2023/reports/harmonization/nhanes_2021_2023/20261201T064455_04170113/manifest.json"
+["target"]
+"variable" = "MCQ010"
+"meaning" = "The following questions are about different medical conditions. Has a doctor or other health professional ever told {you/SP} that {you have/s/he/SP has} asthma (az-ma)?"
+"label_kind" = "self_reported_diagnosis_history"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/MCQ_L.htm"
+"missing_policy" = "exclude"
+"unmapped_policy" = "error"
+["target"."mapping"]
+"1" = 1
+"2" = 0
+["target"."excluded_codes"]
+"7" = "refused"
+"9" = "unknown"
+["features"]
+"include" = ["RIDAGEYR", "RIAGENDR", "SMQ020", "MCQ160C", "MCQ160E", "MCQ160F"]
+"rationale" = "Six prespecified interview predictor concepts: recorded age, sex, lifetime 100-cigarette history, coronary heart disease, heart attack, stroke."
+"default_exclusion" = "Outside the shared six-predictor definition."
+"leakage_review" = "No target questions, disease-specific follow-ups, diagnosis proxies from treatment modules, or missingness indicators included."
+["split"]
+"method" = "stratified"
+"seed" = 42
+"test_size" = 0.2
+[["eligibility"]]
+"column" = "RIDAGEYR"
+"operator" = "ge"
+"value" = 20
+"reason" = "age_below_20_or_missing"

@@ -11,9 +11,14 @@ from survey_ml.ingestion.validation import left_join, validate_frame
 class NHANESAdapter:
     identifier = "SEQN"
 
+    @staticmethod
+    def _validate_base(settings):
+        base = settings["base_component"]
+        if not (base.startswith("DEMO_") or (base == "DEMO" and settings.get("release") == "1999-2000")):
+            raise IngestionError("NHANES base_component must be a demographics component (DEMO_* or DEMO for 1999-2000)")
+
     def validate_component(self, component, settings):
-        if not settings["base_component"].startswith("DEMO_"):
-            raise IngestionError("NHANES base_component must be a demographics component (DEMO_*)")
+        self._validate_base(settings)
 
     def validate_table(self, name, frame, settings):
         validate_frame(frame, self.identifier)
@@ -23,8 +28,7 @@ class NHANESAdapter:
 
     def assemble(self, tables, settings):
         base_id = settings["base_component"]
-        if not base_id.startswith("DEMO_"):
-            raise IngestionError("NHANES base_component must be a demographics component (DEMO_*)")
+        self._validate_base(settings)
         for name, table in tables.items():
             self.validate_table(name, table, settings)
         frame = tables[base_id].copy()

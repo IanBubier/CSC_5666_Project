@@ -1,0 +1,37 @@
+"schema_version" = 1
+"source" = "nhanes"
+"release" = "2013-2014"
+["variables"]
+["variables"."SEQN"]
+"semantic_type" = "identifier"
+"justification" = "Reviewed CDC definition: Respondent sequence number. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.htm"
+["variables"."RIDAGEYR"]
+"semantic_type" = "discrete"
+"justification" = "Reviewed CDC definition: Age in years at screening. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.htm"
+"units" = "years"
+["variables"."WTINT2YR"]
+"semantic_type" = "survey_weight"
+"justification" = "Full sample 2 year interview weight"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.htm"
+["variables"."WTMEC2YR"]
+"semantic_type" = "survey_weight"
+"justification" = "Full sample 2 year MEC exam weight"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.htm"
+["variables"."SDMVPSU"]
+"semantic_type" = "survey_design"
+"justification" = "Reviewed CDC definition: Masked variance pseudo-PSU. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.htm"
+["variables"."SDMVSTRA"]
+"semantic_type" = "survey_design"
+"justification" = "Reviewed CDC definition: Masked variance pseudo-stratum. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.htm"
+["variables"."SDDSRVYR"]
+"semantic_type" = "administrative"
+"justification" = "Reviewed CDC definition: Data release cycle. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.htm"
+["variables"."RIDSTATR"]
+"semantic_type" = "administrative"
+"justification" = "Reviewed CDC definition: Interview/Examination status. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2013/DataFiles/DEMO_H.htm"

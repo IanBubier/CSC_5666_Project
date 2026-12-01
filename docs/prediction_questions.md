@@ -1,21 +1,34 @@
 # Adult diagnosis-history dataset families
 
-The [release matrix](inventories/prediction_question_matrix.tsv) groups 54 proposed
+The [release matrix](inventories/prediction_question_matrix.tsv) groups 54 prepared
 tasks by question, then survey and release. Each row describes a separate adult
 dataset. The four existing diabetes bundles retain their original eligibility,
-predictor lists and IDs. Twelve matrix rows now have prepared six-predictor
-bundles. The ten-predictor extensions remain proposals.
+predictor lists and IDs. Each of the 18 releases has three six-predictor bundles. The ten-predictor extensions remain proposals.
 
 ## Prepared six-predictor tasks
 
 | Release | Diabetes | Hypertension | Asthma |
 |---|---:|---:|---:|
+| NHANES 1999–2000 | 4,817 | 4,814 | 4,875 |
+| NHANES 2001–2002 | 5,333 | 5,346 | 5,407 |
+| NHANES 2003–2004 | 4,970 | 4,987 | 5,034 |
+| NHANES 2005–2006 | 4,886 | 4,964 | 4,972 |
+| NHANES 2007–2008 | 5,833 | 5,929 | 5,929 |
+| NHANES 2009–2010 | 6,092 | 6,206 | 6,211 |
+| NHANES 2011–2012 | 5,438 | 5,552 | 5,556 |
+| NHANES 2013–2014 | 5,592 | 5,765 | 5,764 |
 | NHANES 2015–2016 | 5,585 | 5,713 | 5,715 |
 | NHANES 2017–2018 | 5,393 | 5,559 | 5,564 |
+| NHANES 2021–2023 | 7,536 | 7,796 | 7,800 |
+| NHIS 2019 | 31,341 | 31,330 | 31,339 |
+| NHIS 2020 | 31,126 | 31,109 | 31,130 |
+| NHIS 2021 | 28,895 | 28,877 | 28,901 |
+| NHIS 2022 | 27,143 | 27,128 | 27,146 |
 | NHIS 2023 | 28,998 | 28,983 | 29,000 |
 | NHIS 2024 | 32,079 | 32,059 | 32,078 |
+| NHIS 2025 | 23,782 | 23,758 | 23,783 |
 
-Each count is the number of eligible adults with a usable target. All twelve
+Each count is the number of eligible adults with a usable target. All 54
 use the six source columns in the matrix, including age in documented whole
 years with the release's upper code preserved. For cross-survey comparisons,
 use the public helper below to retrieve the common representation. Each release
@@ -34,9 +47,9 @@ history variables to Yes/No, preserving missing predictors and respondent
 indices. Use the returned feature types with these columns. The stored bundles,
 ordinary partition API and current Stage 4 CLI use the original representations.
 
-Review of all four release dictionaries confirmed the lifetime smoking threshold,
+Review of the release dictionaries confirmed the lifetime smoking threshold,
 the three distinct cardiovascular diagnosis questions, and eligibility of
-adults 20+. NHANES age is top-coded at 80 and NHIS at 85. The hypertension
+adults 20+. NHANES age is top-coded at 85 through 2005–2006 and at 80 from 2007–2008 onward. NHIS uses 85 throughout. The hypertension
 target in NHIS includes an interviewer instruction to record yes for a person
 taking medication to control high blood pressure. NHANES uses the reported
 ever-told response. The NHANES diabetes borderline code is audited as excluded;
@@ -48,16 +61,24 @@ IDs follow `<release>_<question>_core6` (for example,
 The generated bundles are under `data/core6/<release>/classification/`.
 See the [verified inventory](inventories/core6_verified.json) for class counts,
 partition sizes, missingness and exclusions. Included source positions and
-labels were checked against original survey responses for all twelve tasks.
+labels were checked against original survey responses for all 54 tasks.
 
-The two NHANES source configurations ending in `_core6.toml` join DEMO, DIQ,
-MCQ, SMQ and BPQ once per release. The NHIS definitions reuse the verified
-Sample Adult tables from the earlier preparation runs. To reproduce one task
-with locally staged files, supply its survey and task configs to the existing CLI
-and choose a fresh directory, for example:
+NHANES joins the demographics, diabetes, medical conditions, smoking and blood
+pressure components once per release. NHIS uses the annual Sample Adult file,
+including the main cross-sectional file for 2020. NHIS 2023 and 2024 reuse the
+original verified tables. In 2019, NHIS reports interview quarter only. In 2025,
+the month field groups November and December and the quarter field identifies a
+modified fourth quarter. Both fields stay outside the predictors.
+[2025 Sample Adult codebook](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2025/adult-codebook.pdf)
+
+Each added release has a source inventory, such as the
+[NHANES 1999–2000 inventory](inventories/nhanes_1999_2000_core6.json).
+On a fresh machine, download each file in its `acquisition` list to the specified
+project-relative path and verify its SHA-256. Then run the survey and task
+configurations with a fresh output directory:
 
 ```powershell
-.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhanes_2015_2016_core6.toml --task-config configs/classification/nhanes_2015_2016_asthma_core6.toml --output-dir data/reproductions/nhanes_2015_asthma_01
+.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhanes_1999_2000_core6.toml --task-config configs/classification/nhanes_1999_2000_asthma_core6.toml --output-dir data/reproductions/nhanes_1999_asthma_01
 ```
 
 ## Questions and predictors
@@ -106,7 +127,7 @@ MCQ names. For question wording and response details see the
 [NHANES codebooks](https://wwwn.cdc.gov/Nchs/Nhanes/search/DataPage.aspx?Component=Questionnaire)
 and [NHIS documentation](https://www.cdc.gov/nchs/nhis/documentation/).
 
-These are concept-level matches. Before building a row, check each codebook's
+These are concept-level matches. Before expanding the predictor sets, check each codebook's
 question universe and response codes, including partial-year coverage and proxy
 rules, and verify join coverage, class counts and predictor missingness in the
 actual file. Preserve borderline, pregnancy-related, refused, unknown and skipped
@@ -123,7 +144,7 @@ outside the predictors and report whether analyses are weighted.
 
 Keep all tasks from one release together for selector evaluation. Use a shared
 evaluation group across NHIS 2019 and 2020 because some adults were
-reinterviewed. The overlapping NHANES 2017–March 2020 combined file is omitted.
+reinterviewed. The individual task splits do not enforce this cross-year evaluation rule. See the [2020 survey documentation](https://www.cdc.gov/nchs/nhis/documentation/2020-nhis.html). The overlapping NHANES 2017–March 2020 combined file is omitted.
 Earlier survey designs require their own review. See the
 [NHIS design history](https://www.cdc.gov/nchs/hus/sources-definitions/nhis.htm)
 and [NHANES combined-release documentation](https://www.cdc.gov/nchs/webinars/nhanes-pre-pandemic-release.html).
