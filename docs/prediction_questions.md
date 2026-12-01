@@ -17,9 +17,31 @@ bundles. The ten-predictor extensions remain proposals.
 
 Each count is the number of eligible adults with a usable target. All twelve
 use the six source columns in the matrix, including age in documented whole
-years with the release's upper code preserved. The common age bands described
-below are a proposed representation for cross-survey comparison. Each release
+years with the release's upper code preserved. For cross-survey comparisons,
+use the public helper below to retrieve the common representation. Each release
 keeps one source-group ID across outcomes. Partition assignments are task-specific.
+
+```python
+from survey_ml.classification import core6_partition, load_task_by_id
+
+task = load_task_by_id("nhis_2024_hypertension_core6")
+X_train, y_train, feature_types = core6_partition(task, "train")
+```
+
+The helper uses the saved split and a fixed ordered age category (20–39, 40–59,
+60–79, 80+). It maps the documented sex codes to Male/Female and the four
+history variables to Yes/No, preserving missing predictors and respondent
+indices. Use the returned feature types with these columns. The stored bundles,
+ordinary partition API and current Stage 4 CLI use the original representations.
+
+Review of all four release dictionaries confirmed the lifetime smoking threshold,
+the three distinct cardiovascular diagnosis questions, and eligibility of
+adults 20+. NHANES age is top-coded at 80 and NHIS at 85. The hypertension
+target in NHIS includes an interviewer instruction to record yes for a person
+taking medication to control high blood pressure. NHANES uses the reported
+ever-told response. The NHANES diabetes borderline code is audited as excluded;
+the NHIS diabetes question has pregnancy/prediabetes wording and no separate
+borderline class. Both asthma targets refer to lifetime diagnosis.
 
 IDs follow `<release>_<question>_core6` (for example,
 `nhis_2024_hypertension_core6`). Use `load_task_by_id()` from the project root.

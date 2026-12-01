@@ -230,6 +230,7 @@ validation and provenance requirements.
 | `survey_ml.classification` | `ClassificationTask` | Object containing X/y, types, splits, groups and audit/provenance metadata |
 | `ClassificationTask` instance | `task.validate()` | Checks in-memory task invariants; returns the task or raises an error |
 | `ClassificationTask` instance | `task.partition("train")` or `task.partition("test")` | Returns aligned copies of X/y for the saved partition; fits no preprocessing |
+| `survey_ml.classification` | `core6_partition(task, "train")` | Returns comparison X, y and feature types for a reviewed six-predictor task, using common column names, age bands and response labels |
 | `survey_ml.config` | `load_config(path)` | Loads/validates a survey/source TOML and resolves its raw-data path |
 | `survey_ml.classification.settings` | `load_definition(path)` | Loads/validates a task TOML; returns `(config, resolved_paths)` |
 | `survey_ml.ingestion.pipeline` | `run_ingestion(config, config_path, *, action="export", components=None, download=False, refresh=False)` | Runs the selected ingestion action; returns `(manifest, manifest_path)` |
