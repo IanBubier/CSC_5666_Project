@@ -6,15 +6,19 @@ classification tasks. A limited **Stage 4 prototype** adds eight information-the
 descriptors, Random Forest/GaussianNB benchmarking, and an optional in-sample logistic
 selector. It does not establish whether meta-features improve classifier selection.
 
-See the [functional verification report](docs/verification_report.md) for evidence,
-defects corrected, dataset inventory and remaining scientific limitations. Earlier
-stage completion reports are historical snapshots, not current output specifications.
+The current collection has **54 six-predictor datasets**. Each of 11 NHANES cycles
+and seven NHIS years contributes one dataset each for diabetes, hypertension and
+asthma diagnosis history among adults aged 20 or older. Each dataset belongs to a
+single release. Four earlier diabetes tasks are also available. See the
+[dataset guide and release counts](docs/prediction_questions.md) and the
+[verification report for the original workflow](docs/verification_report.md).
 
 ## Start here: choose what you want to do
 
 This is a local Python program with two interfaces:
 
-- **Terminal commands (CLI):** prepare datasets, validate files, and inspect tasks.
+- **Terminal commands (CLI):** prepare datasets, validate files, inspect tasks and
+  run the classifier-selection prototype.
 - **Python API:** prepare datasets from configuration, or load validated Pandas
   tables into a script or notebook for downstream research. No server or API key
   is required.
@@ -27,6 +31,8 @@ load a completed task; you do not need to rerun ingestion.
 |---|---|
 | Install and run the project | [Set up your environment](#set-up-your-environment) |
 | Use the prepared datasets in Python | [Load a task through the Python API](#load-a-task-through-the-python-api) |
+| Build all releases for one diagnosis | [Find and inspect the current datasets](#find-and-inspect-the-current-datasets) |
+| Extend the six-predictor datasets | [Next dataset-preparation step](#next-dataset-preparation-step) |
 | Rebuild datasets from raw files | [Run the complete preparation workflow](#run-the-complete-preparation-workflow) |
 | Prepare a dataset from Python | [Prepare and load a dataset from Python](#prepare-and-load-a-dataset-from-python) |
 | Find other available Python functions | [Python API reference](#python-api-reference) |
@@ -71,10 +77,10 @@ The API is the set of Python functions and objects exposed by this package. Put
 the following code in a script or notebook using the project's interpreter:
 
 ```python
-from survey_ml.classification import list_tasks, load_task_by_id
+from survey_ml.classification import core6_partition, list_tasks, load_task_by_id
 
 print(list_tasks())  # Configured IDs and locations; does not load the data.
-task = load_task_by_id("nhanes_2017_2018_diabetes")
+task = load_task_by_id("nhanes_2017_2018_diabetes_core6")
 
 X_train, y_train = task.partition("train")
 X_test, y_test = task.partition("test")
@@ -83,7 +89,18 @@ provenance = task.provenance
 source_group = task.metadata["source_group_id"]
 
 print(X_train.shape, y_train.shape)
+
+# For a comparison across releases, request common predictor names and coding.
+X_common, y_common, common_types = core6_partition(task, "train")
 ```
+
+The six predictors are age, recorded sex, lifetime smoking of at least 100 cigarettes,
+and histories of coronary heart disease, heart attack and stroke. The outcome is
+the reported diagnosis named in the task ID (yes = 1, no = 0).
+`task.partition()` returns the saved survey columns for the requested split.
+`core6_partition()` uses that same split, groups age into 20–39, 40–59, 60–79
+and 80+, and aligns the survey response labels while preserving missing predictors.
+Use `common_types` with `X_common`. The Stage 4 CLI uses the saved survey columns.
 
 The loader checks bundle checksums and validates alignment. It returns a
 `ClassificationTask` with these attributes:
@@ -109,7 +126,7 @@ containing the dataset-ID folder**:
 
 ```python
 task = load_task_by_id(
-    "nhanes_2017_2018_diabetes",
+    "nhanes_2017_2018_diabetes_core6",
     root="data/reproductions/nhanes_run1/classification",
 )
 ```
@@ -123,7 +140,7 @@ You can also run the existing aggregate-only example:
 
 ## Run the complete preparation workflow
 
-This prepares classification datasets; it does not train classifiers:
+For one release and prediction question, the workflow follows these steps:
 
 ```text
 Raw files -> ingested respondent tables -> standardized tables -> classification tasks
@@ -131,15 +148,19 @@ Raw files -> ingested respondent tables -> standardized tables -> classification
 
 ### Supply the inputs
 
-Existing local inputs are eight NHANES 2017-2018 XPT components (DEMO, MCQ, DIQ,
-BMX, BPX, GHB, GLU, TCHOL; suffix `_J`) and the NHIS 2024 Sample Adult ZIP.
-Preserve them under the configured `data/raw` directories. Stage 2 also needs the
-eight cached NHANES HTML dictionaries, NHIS `Adult.sas`, and the full Sample Adult
-codebook PDF. Configured inventories and reviewed harmonization rules are versioned.
-No additional survey cycles are required. `download --config <survey.toml>` can
-retrieve the configured CDC components and their linked dictionaries; the full NHIS
-codebook/SAS documentation paths must also exist before harmonization. Check the
-paths in the survey TOMLs under `configs/` before running.
+Choose the survey release and prediction question first. The survey TOML names the
+source files, documentation and harmonization rules. The task TOML names the target,
+eligibility rules and predictors. The [source inventories](docs/inventories/) identify
+the release-specific inputs. Where an inventory includes an `acquisition` list, stage
+each file at its listed project-relative path and check its SHA-256 digest.
+
+| Six-predictor tasks | Survey TOML under `configs/` | Required local inputs |
+|---|---|---|
+| NHANES | `<release>_core6.toml`, e.g. `nhanes_1999_2000_core6.toml` | DEMO, DIQ, BPQ, MCQ and SMQ XPT components and their HTML codebooks |
+| NHIS | `nhis_<year>_core6.toml` for 2019–2022 and 2025. Use `nhis_2023.toml` or `nhis_2024.toml` for the two earlier preparations. | Annual Sample Adult ZIP, component documentation, Sample Adult SAS definitions and full codebook PDF |
+
+For either survey, select `configs/classification/<release>_<question>_core6.toml`.
+The separate original diabetes tasks use their own configurations and feature lists.
 
 ### Run all three stages
 
@@ -147,8 +168,8 @@ The following sequence executes raw files through all three stages. Choose absen
 output directories; existing destinations are intentionally rejected.
 
 ```powershell
-.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhanes_2017_2018.toml --task-config configs/classification/nhanes_2017_2018_diabetes.toml --output-dir data/reproductions/nhanes_run1
-.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhis_2024.toml --task-config configs/classification/nhis_2024_diabetes.toml --output-dir data/reproductions/nhis_run1
+.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhanes_2017_2018_core6.toml --task-config configs/classification/nhanes_2017_2018_diabetes_core6.toml --output-dir data/reproductions/nhanes_run1
+.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhis_2024.toml --task-config configs/classification/nhis_2024_diabetes_core6.toml --output-dir data/reproductions/nhis_run1
 ```
 
 This command binds each stage to the manifest just produced, without manual
@@ -237,6 +258,7 @@ validation and provenance requirements.
 | `survey_ml.harmonization.pipeline` | `generate_dictionary(config, config_path)` | Writes the variable dictionary; returns `(dictionary, dictionary_path)` |
 | `survey_ml.harmonization.pipeline` | `run_harmonization(config, config_path, *, export=True)` | Harmonizes against configured Stage 1 provenance; returns `(manifest, manifest_path)` |
 | `survey_ml.classification.pipeline` | `construct(path, *, export=True)` | Builds a validated task from a task TOML and Stage 2 artifacts; returns `ClassificationTask`; saves by default |
+| `survey_ml.classification.batch` | `build_question(question, output_dir, *, config_dir, matrix)` | Rebuilds the reviewed six-predictor tasks for one diagnosis from prepared inputs. Returns the batch inventory and writes it to `inventory.json`. The config directory and matrix default to project paths. |
 | `survey_ml.classification.storage` | `save_task(task, directory)` | Validates and saves a task to a new directory; returns that directory's path |
 
 For example, load a shared bundle without a task configuration lookup:
@@ -294,7 +316,10 @@ Use `diabetes`, `hypertension`, or `asthma`. This Stage 3 command requires the
 prepared tables, dictionaries and manifests referenced in the release configs.
 It selects reviewed rows from the prediction-question matrix and rebuilds each
 release independently. In the current matrix each question has 18 reviewed
-releases (11 NHANES cycles and seven NHIS years). The batch writes one bundle per successful
+releases (11 NHANES cycles and seven NHIS years). On a fresh checkout, use
+`run-pipeline` to reproduce a single task from raw files. A separate reproduction
+directory does not automatically update the input paths in the batch's task TOMLs.
+The batch writes one bundle per successful
 release under `classification/`. Its `inventory.json` lists built, skipped and
 failed releases, reasons, source and retained counts, exclusions, class counts,
 predictor missingness and train/test counts. A failed eligible release gives
@@ -362,19 +387,40 @@ definitions, feature types, provenance and file checksums. Use the loader instea
 of manually assembling these files.
 
 `list-tasks` lists configured tasks; it does not prove their files are present.
-The current ID loader points at the audited `data/verification/...` bundles.
-The similarly named folders under `data/classification/` are historical outputs.
+For a six-predictor task, the configured bundle is
+`data/core6/<release>/classification/<dataset_id>/`. The four earlier tasks use
+the verification and pilot directories in the table above. A new workflow or
+question batch writes into its chosen output directory. Pass that run's
+`classification` directory as `root` to load its copy by ID.
 
 ## Teammate development guide
+
+### Next dataset-preparation step
+
+**Step 5 is the proposed ten-predictor extension.** The existing six-predictor
+datasets are ready for downstream work. The following sequence is planned:
+
+1. Pilot all three diagnoses in NHANES 2017–2018 and NHIS 2024. Add adult education
+   and family income relative to the poverty threshold for NHANES, or Census region
+   and self-rated general health for NHIS. For each target, also add the other two
+   diagnosis histories. For example, the diabetes task adds hypertension and asthma.
+2. Check definitions, response codes and missingness against the release codebooks.
+   Give each extension its own task ID and keep its release's source-group ID.
+   Compare respondent IDs, target labels and split assignments with the six-predictor
+   task so a change in participants or splits cannot masquerade as a predictor effect.
+3. Review the added variables release by release, build the qualifying tasks and
+   extend the inventory and batch command to select the predictor set. The current
+   `build-question` command builds six-predictor tasks. See the
+   [prediction questions and proposed predictors](docs/prediction_questions.md).
 
 ### Where to implement remaining functionality
 
 The Stage 4 prototype now benchmarks Random Forest and GaussianNB, calculates
 the documented information-theoretic descriptors on fold-training data, and can
-fit a logistic selector from the resulting fold-level records. Its results are a
-working pipeline demonstration, not evidence of selector generalization: the two
-available source groups are insufficient for that claim. Paths in this table are
-relative to the project root.
+fit a logistic selector from the resulting fold-level records. The original
+demonstration below uses two diabetes tasks. You can supply other prepared bundles
+by repeating `--task-dir`. Selector predictions are evaluated on the same fold
+records used to fit the selector, regardless of how many releases you supply.
 
 With completed task bundles available locally, run it into a new output directory:
 
@@ -384,7 +430,8 @@ With completed task bundles available locally, run it into a new output director
 
 It writes fold performance, fold-local meta-features, exact cross-validation
 assignments, test performance for both pre-specified base classifiers, and
-logistic-selector records when the observed fold winners contain both classes.
+logistic-selector records when every fold has a unique ROC-AUC winner and both
+classifiers win at least once. Check `metadata.json` for the selector status and reason.
 It never overwrites an existing result folder. Repeated respondent groups stay
 together within cross-validation. See [Stage 4 methodology](docs/stage4_prototype.md)
 for the corrected discretization and reproducibility contract. The
@@ -487,11 +534,14 @@ For benchmarking, fit imputation, encoding, scaling and feature selection inside
 training folds. Respect known groups and use comparable evaluation protocols.
 Do not use held-out test scores to tune classifiers or choose among them.
 
-For meta-selection, each example represents a task/dataset rather than a respondent.
-Keep related tasks together using their source-group IDs during meta-level splits.
-The original two-task prototype supports interface development, but is insufficient to
-establish classifier-selection generalization; more independent datasets will be
-needed for that scientific claim.
+For meta-selection, the prototype produces one example per task and validation
+fold. To test whether information-theoretic descriptors improve selection, evaluate
+on held-out releases. Compare a selector using simple/statistical descriptors with
+one that also uses information-theoretic descriptors, and with the best single
+classifier chosen from the training releases. Keep all folds, diagnoses and
+predictor versions from a release together. Group NHIS 2019 and 2020 together
+because some adults were reinterviewed. Implementing this meta-level evaluation
+is remaining work. See the [release grouping guidance](docs/prediction_questions.md).
 
 ## Add another classification task or source
 
@@ -544,8 +594,9 @@ checks real data and requires the documented local artifacts:
 .\.venv\Scripts\python.exe -m coverage report -m
 ```
 
-Routine tests use synthetic fixtures. Real-data tests opt in and require the local
-documented artifacts, including both verification runs; they perform no downloads.
+Routine tests cover synthetic fixtures and versioned configuration. The integration
+suite also needs local raw files, verification runs, prepared source tables and all
+54 six-predictor bundles at their configured paths. It performs no downloads.
 Coverage from the parent test process omits code executed only in subprocess CLI runs.
 Logs contain aggregate information, not respondent records. Error cases exit nonzero
 (the Python CLI returns 2 for configuration/data errors).
