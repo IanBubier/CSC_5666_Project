@@ -1,0 +1,88 @@
+"schema_version" = 1
+["survey"]
+"name" = "nhanes"
+"release" = "2015-2016"
+"raw_dir" = "../data/raw/nhanes_2015_2016"
+"source_url" = "https://wwwn.cdc.gov/nchs/nhanes/default.aspx"
+["experiment"]
+"name" = "diabetes_release_pilot"
+"random_seed" = 42
+["ingestion"]
+"dataset_id" = "nhanes_2015_2016"
+"base_component" = "DEMO_I"
+"output_dir" = "../data/extended10/nhanes_2015_2016/ingested"
+"report_dir" = "../data/extended10/nhanes_2015_2016/reports/ingestion"
+"inventory_path" = "../docs/inventories/nhanes_2015_2016_core6.json"
+"collision_policy" = "error"
+[["ingestion"."components"]]
+"id" = "DEMO_I"
+"filename" = "DEMO_I.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.htm"
+"sha256" = "c9297c6c37ae8f78f29be9568fa2a03cf3b112616a39afee04030fc775a66a0d"
+[["ingestion"."components"]]
+"id" = "DIQ_I"
+"filename" = "DIQ_I.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.htm"
+"sha256" = "e87587479b29f175b63eee5dd40d582837e3e3fe2665503012085eefdb978e0d"
+[["ingestion"."components"]]
+"id" = "MCQ_I"
+"filename" = "MCQ_I.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.htm"
+"sha256" = "8b2bd62f5bcd5820d6aac380e4bad233d22ecab42fcf4a3a9a023ffc6b9f4002"
+[["ingestion"."components"]]
+"id" = "SMQ_I"
+"filename" = "SMQ_I.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.htm"
+"sha256" = "529ce1c407e99dce937ca75d14c8c630e0c9c30a4a9a851760cd2884bbb28fe0"
+[["ingestion"."components"]]
+"id" = "BPQ_I"
+"filename" = "BPQ_I.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.htm"
+"sha256" = "7f7e51cd0497eb648f64eaafaf7ed07825d617c32b2cd6853ed249fce1143a38"
+["harmonization"]
+"input_path" = "../data/core6/nhanes_2015_2016/ingested/nhanes_2015_2016.parquet"
+"source_manifest" = "../data/core6/nhanes_2015_2016/reports/ingestion/nhanes_2015_2016/20261201T012616_670eedad/manifest.json"
+"output_dir" = "../data/extended10/nhanes_2015_2016/standardized"
+"report_dir" = "../data/extended10/nhanes_2015_2016/reports/harmonization"
+"dictionary_path" = "../data/extended10/nhanes_2015_2016/metadata/dictionary.json"
+"rules_path" = "harmonization/nhanes_2015_2016_extended10.toml"
+[["harmonization"."documents"]]
+"component" = "DEMO_I"
+"path" = "../data/raw/nhanes_2015_2016/documentation/DEMO_I_DEMO_I.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DEMO_I.htm"
+[["harmonization"."documents"]]
+"component" = "DIQ_I"
+"path" = "../data/raw/nhanes_2015_2016/documentation/DIQ_I_DIQ_I.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/DIQ_I.htm"
+[["harmonization"."documents"]]
+"component" = "MCQ_I"
+"path" = "../data/raw/nhanes_2015_2016/documentation/MCQ_I_MCQ_I.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.htm"
+[["harmonization"."documents"]]
+"component" = "SMQ_I"
+"path" = "../data/raw/nhanes_2015_2016/documentation/SMQ_I_SMQ_I.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/SMQ_I.htm"
+[["harmonization"."documents"]]
+"component" = "BPQ_I"
+"path" = "../data/raw/nhanes_2015_2016/documentation/BPQ_I_BPQ_I.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/BPQ_I.htm"

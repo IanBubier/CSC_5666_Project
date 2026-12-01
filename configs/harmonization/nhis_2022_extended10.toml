@@ -1,0 +1,46 @@
+"schema_version" = 1
+"source" = "nhis"
+"release" = "2022"
+["variables"]
+["variables"."HHX"]
+"semantic_type" = "identifier"
+"justification" = "Reviewed CDC definition: Randomly assigned household number unique to a household. Preserve this source/design metadata unchanged."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."WTFA_A"]
+"semantic_type" = "survey_weight"
+"justification" = "Reviewed CDC definition: Weight - Final Annual. Preserve this source/design metadata unchanged."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."PSTRAT"]
+"semantic_type" = "survey_design"
+"justification" = "Reviewed CDC definition: Pseudo-stratum for public-use file variance estimation. Preserve this source/design metadata unchanged."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."PPSU"]
+"semantic_type" = "survey_design"
+"justification" = "Reviewed CDC definition: Pseudo-PSU for public-use file variance estimation. Preserve this source/design metadata unchanged."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."RECTYPE"]
+"semantic_type" = "administrative"
+"justification" = "Reviewed CDC definition: Record type. Preserve this source/design metadata unchanged."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."SRVY_YR"]
+"semantic_type" = "temporal"
+"justification" = "Reviewed CDC definition: Year of the National Health Interview Survey. Preserve this source/design metadata unchanged."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."INTV_MON"]
+"semantic_type" = "temporal"
+"justification" = "Reviewed CDC definition: Interview month. Preserve this source/design metadata unchanged."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."INTV_QRT"]
+"semantic_type" = "temporal"
+"justification" = "Reviewed CDC definition: Interview quarter. Preserve this source/design metadata unchanged."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."AGEP_A"]
+"semantic_type" = "discrete"
+"units" = "years"
+"justification" = "Sample Adult age in whole years; preserve the published 85+ category."
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+["variables"."PHSTAT_A"]
+"semantic_type" = "ordinal"
+"category_order" = ["1", "2", "3", "4", "5"]
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2022/adult-codebook.pdf"
+"justification" = "Five ordered general health levels from excellent to poor."

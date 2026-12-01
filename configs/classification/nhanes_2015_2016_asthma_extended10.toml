@@ -1,0 +1,45 @@
+["task"]
+"dataset_id" = "nhanes_2015_2016_asthma_extended10"
+"version" = "1"
+"output_dir" = "../../data/extended10/nhanes_2015_2016/paired/classification"
+"population" = "Adults aged 20 or older with a valid yes/no response to MCQ010."
+"relationship" = "Tasks sharing this source_group_id may reuse respondents and must be grouped in future meta-evaluation. Surveys are not pooled."
+"survey_design" = "Unweighted cross-sectional adult interview classification; protected identifiers, weights and design fields remain outside X."
+["source"]
+"name" = "nhanes"
+"release" = "2015-2016"
+"source_group_id" = "nhanes_2015_2016"
+"identifier" = "SEQN"
+"input_path" = "../../data/extended10/nhanes_2015_2016/standardized/nhanes_2015_2016.parquet"
+"original_path" = "../../data/core6/nhanes_2015_2016/ingested/nhanes_2015_2016.parquet"
+"missingness_path" = "../../data/extended10/nhanes_2015_2016/standardized/nhanes_2015_2016.missingness.parquet"
+"dictionary_path" = "../../data/extended10/nhanes_2015_2016/reports/harmonization/nhanes_2015_2016/20261201T200353_48e88e7b/dictionary.json"
+"manifest_path" = "../../data/extended10/nhanes_2015_2016/reports/harmonization/nhanes_2015_2016/20261201T200353_48e88e7b/manifest.json"
+["target"]
+"variable" = "MCQ010"
+"meaning" = "Ever told by a doctor or health professional of asthma"
+"label_kind" = "self_reported_diagnosis_history"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2015/DataFiles/MCQ_I.htm"
+"missing_policy" = "exclude"
+"unmapped_policy" = "error"
+["target"."mapping"]
+"1" = 1
+"2" = 0
+["target"."excluded_codes"]
+"7" = "refused"
+"9" = "unknown"
+["features"]
+"include" = ["RIDAGEYR", "RIAGENDR", "SMQ020", "MCQ160C", "MCQ160E", "MCQ160F", "DMDEDUC2", "INDFMPIR", "DIQ010", "BPQ020"]
+"rationale" = "Six shared predictors plus two survey-specific predictors and the two other lifetime diagnoses."
+"default_exclusion" = "Outside the reviewed ten-predictor definition."
+"leakage_review" = "Exclude target and its follow-ups, treatments and measurements. Other diagnoses and general health are concurrent interview responses."
+["split"]
+"method" = "stratified"
+"seed" = 42
+"test_size" = 0.2
+"profile_columns" = ["RIDAGEYR", "RIAGENDR", "SMQ020", "MCQ160C", "MCQ160E", "MCQ160F"]
+[["eligibility"]]
+"column" = "RIDAGEYR"
+"operator" = "ge"
+"value" = 20
+"reason" = "age_below_20_or_missing"

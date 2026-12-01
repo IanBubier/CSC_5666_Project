@@ -1,0 +1,471 @@
+"schema_version" = 1
+"source" = "nhanes"
+"release" = "1999-2000"
+["variables"]
+["variables"."SEQN"]
+"semantic_type" = "identifier"
+"justification" = "Reviewed CDC definition: Respondent sequence number. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."RIDAGEYR"]
+"semantic_type" = "discrete"
+"justification" = "Reviewed CDC definition: Age in years at screening. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+"units" = "years"
+["variables"."WTINT2YR"]
+"semantic_type" = "survey_weight"
+"justification" = "Full Sample 2 Year Interview Weight"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMEC2YR"]
+"semantic_type" = "survey_weight"
+"justification" = "Full Sample 2 Year MEC Exam Weight"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."SDMVPSU"]
+"semantic_type" = "survey_design"
+"justification" = "Reviewed CDC definition: Masked variance pseudo-PSU. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."SDMVSTRA"]
+"semantic_type" = "survey_design"
+"justification" = "Reviewed CDC definition: Masked variance pseudo-stratum. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."SDDSRVYR"]
+"semantic_type" = "administrative"
+"justification" = "Reviewed CDC definition: Data release cycle. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."RIDSTATR"]
+"semantic_type" = "administrative"
+"justification" = "Reviewed CDC definition: Interview/Examination status. Preserve source values, including any documented top coding."
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTINT4YR"]
+"semantic_type" = "survey_weight"
+"justification" = "Full Sample 4 Year Interview Weight"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMEC4YR"]
+"semantic_type" = "survey_weight"
+"justification" = "Full Sample 4 Year MEC Exam Weight"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP01"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 01"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP02"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 02"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP03"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 03"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP04"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 04"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP05"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 05"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP06"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 06"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP07"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 07"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP08"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 08"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP09"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 09"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP10"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 10"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP11"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 11"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP12"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 12"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP13"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 13"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP14"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 14"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP15"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 15"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP16"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 16"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP17"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 17"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP18"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 18"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP19"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 19"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP20"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 20"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP21"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 21"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP22"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 22"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP23"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 23"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP24"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 24"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP25"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 25"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP26"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 26"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP27"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 27"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP28"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 28"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP29"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 29"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP30"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 30"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP31"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 31"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP32"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 32"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP33"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 33"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP34"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 34"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP35"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 35"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP36"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 36"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP37"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 37"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP38"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 38"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP39"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 39"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP40"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 40"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP41"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 41"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP42"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 42"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP43"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 43"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP44"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 44"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP45"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 45"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP46"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 46"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP47"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 47"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP48"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 48"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP49"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 49"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP50"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 50"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP51"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 51"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTMREP52"]
+"semantic_type" = "survey_weight"
+"justification" = "MEC Exam Weight Jack Knife Replicate 52"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP01"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 01"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP02"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 02"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP03"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 03"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP04"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 04"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP05"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 05"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP06"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 06"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP07"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 07"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP08"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 08"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP09"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 09"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP10"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 10"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP11"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 11"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP12"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 12"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP13"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 13"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP14"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 14"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP15"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 15"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP16"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 16"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP17"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 17"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP18"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 18"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP19"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 19"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP20"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 20"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP21"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 21"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP22"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 22"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP23"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 23"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP24"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 24"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP25"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 25"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP26"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 26"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP27"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 27"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP28"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 28"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP29"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 29"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP30"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 30"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP31"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 31"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP32"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 32"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP33"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 33"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP34"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 34"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP35"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 35"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP36"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 36"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP37"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 37"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP38"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 38"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP39"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 39"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP40"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 40"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP41"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 41"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP42"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 42"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP43"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 43"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP44"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 44"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP45"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 45"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP46"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 46"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP47"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 47"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP48"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 48"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP49"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 49"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP50"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 50"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP51"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 51"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."WTIREP52"]
+"semantic_type" = "survey_weight"
+"justification" = "Interview Weight Jack Knife Replicate 52"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+["variables"."DMDEDUC2"]
+"semantic_type" = "ordinal"
+"category_order" = ["1", "2", "3", "4", "5"]
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+"justification" = "Five ordered levels of adult educational attainment."
+["variables"."INDFMPIR"]
+"semantic_type" = "continuous"
+"units" = "ratio"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/1999/DataFiles/DEMO.htm"
+"justification" = "Ratio of family income to poverty threshold; preserve the published upper code of 5."

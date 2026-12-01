@@ -115,7 +115,9 @@ def build_task(frame, dictionary, config, *, reasons=None, original_target=None,
                 raise TaskError(f"Predictor {c} contains unresolved tiny source values; review upstream decoder")
     observations = frame.loc[X.index, [c for c in frame if c in blocked]].copy()
     observations["source_position"] = audit.loc[X.index, "source_position"]
-    groups, duplicates = make_groups(X, observations, group_columns)
+    # A paired predictor extension uses the same conservative grouping as its baseline.
+    profile = config["split"].get("profile_columns", features)
+    groups, duplicates = make_groups(X[profile], observations, group_columns)
     splits, split_report = make_splits(y, groups, config["split"])
     duplicate_columns = []
     comparable = {c: keys(X[c]) for c in X}
@@ -142,7 +144,8 @@ def build_task(frame, dictionary, config, *, reasons=None, original_target=None,
                 "target_dictionary": meta, "feature_dictionary": {c: variables[c] for c in features},
                 "feature_decisions": decisions, "input_rows": len(frame), "retained_rows": len(X),
                 "exclusion_counts": {str(k): int(v) for k, v in audit.exclusion_reason.value_counts().items()},
-                "split": split_report, "identical_predictor_profile_excess_rows": duplicates,
+                "split": split_report, "identical_predictor_profile_excess_rows": (
+                    duplicates if profile == features else int(X.duplicated().sum())),
                 "exact_equivalent_predictor_pairs": duplicate_columns,
                 "transformations": ["Configured eligibility and explicit target mapping only; predictor values unchanged"],
                 "id_policy": "Source-group namespace plus respondent ID; otherwise checksummed source row position"}

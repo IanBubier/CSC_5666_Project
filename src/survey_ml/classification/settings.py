@@ -60,6 +60,10 @@ def validate_definition(config):
         if not isinstance(features.get(field), str) or not features[field]:
             raise TaskError(f"features.{field} must document selection decisions")
     split = config["split"]
+    profile = split.get("profile_columns", include)
+    if (not isinstance(profile, list) or not profile or any(c not in include for c in profile)
+            or len(set(profile)) != len(profile)):
+        raise TaskError("split.profile_columns must be a nonempty list of unique selected predictors")
     groups = split.get("group_columns", [])
     if not isinstance(groups, list) or any(not isinstance(c, str) for c in groups) or len(set(groups)) != len(groups):
         raise TaskError("split.group_columns must list unique column names")

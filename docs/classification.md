@@ -106,6 +106,13 @@ even without explicit group columns, regardless of target value. These profiles
 are not asserted to be the same person. No rows are removed. Explicit groups and
 identical-profile groups are unioned so neither can cross partitions.
 
+For a paired predictor extension, `split.profile_columns` can list a nonempty
+subset of the selected predictors. Grouping then compares those columns, preserving
+the baseline groups when added predictors distinguish previously identical profiles.
+The default uses all selected predictors. The ten-predictor definitions use the six
+baseline columns, the same seed and the same eligibility and target rules. The
+saved duplicate-profile count still refers to the entire predictor table.
+
 For grouped data, 256 reproducible GroupShuffleSplit candidates are considered.
 Candidates missing a class in either partition are rejected. The first candidate
 minimizing test-size deviation plus the sum of absolute class-proportion deviations

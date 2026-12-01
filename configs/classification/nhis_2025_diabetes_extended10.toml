@@ -1,0 +1,61 @@
+["task"]
+"dataset_id" = "nhis_2025_diabetes_extended10"
+"version" = "1"
+"output_dir" = "../../data/extended10/nhis_2025/paired/classification"
+"population" = "Adults aged 20 or older with a valid yes/no response to DIBEV_A."
+"relationship" = "Tasks sharing this source_group_id may reuse respondents and must be grouped in future meta-evaluation. Surveys are not pooled."
+"survey_design" = "Unweighted cross-sectional adult interview classification; protected identifiers, weights and design fields remain outside X."
+["source"]
+"name" = "nhis"
+"release" = "2025"
+"source_group_id" = "nhis_2025"
+"identifier" = "HHX"
+"input_path" = "../../data/extended10/nhis_2025/standardized/nhis_2025.parquet"
+"original_path" = "../../data/core6/nhis_2025/ingested/nhis_2025.parquet"
+"missingness_path" = "../../data/extended10/nhis_2025/standardized/nhis_2025.missingness.parquet"
+"dictionary_path" = "../../data/extended10/nhis_2025/reports/harmonization/nhis_2025/20261201T200634_dbff2eb2/dictionary.json"
+"manifest_path" = "../../data/extended10/nhis_2025/reports/harmonization/nhis_2025/20261201T200634_dbff2eb2/manifest.json"
+["target"]
+"variable" = "DIBEV_A"
+"meaning" = "^NOTPREGDM a doctor or other health professional EVER told you that you had diabetes? Fills: ^NOTPREGDM.............. Has/Not including (gestational diabetes, prediabetes), has"
+"label_kind" = "self_reported_diagnosis_history_not_laboratory_status"
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2025/adult-codebook.pdf"
+"missing_policy" = "exclude"
+"unmapped_policy" = "error"
+["target"."mapping"]
+"1" = 1
+"2" = 0
+["target"."excluded_codes"]
+"7" = "refused"
+"8" = "not_ascertained"
+"9" = "unknown"
+["features"]
+"include" = ["AGEP_A", "SEX_A", "SMKEV_A", "CHDEV_A", "MIEV_A", "STREV_A", "REGION", "PHSTAT_A", "HYPEV_A", "ASEV_A"]
+"rationale" = "Six shared predictors plus two survey-specific predictors and the two other lifetime diagnoses."
+"default_exclusion" = "Outside the reviewed ten-predictor definition."
+"leakage_review" = "Exclude target and its follow-ups, treatments and measurements. Other diagnoses and general health are concurrent interview responses."
+["split"]
+"method" = "stratified"
+"seed" = 42
+"test_size" = 0.2
+"profile_columns" = ["AGEP_A", "SEX_A", "SMKEV_A", "CHDEV_A", "MIEV_A", "STREV_A"]
+[["eligibility"]]
+"column" = "HHSTAT_A"
+"operator" = "in"
+"value" = ["1"]
+"reason" = "not_sample_adult"
+[["eligibility"]]
+"column" = "RECTYPE"
+"operator" = "in"
+"value" = ["10"]
+"reason" = "not_adult_record"
+[["eligibility"]]
+"column" = "SRVY_YR"
+"operator" = "in"
+"value" = ["2025"]
+"reason" = "wrong_release"
+[["eligibility"]]
+"column" = "AGEP_A"
+"operator" = "ge"
+"value" = 20
+"reason" = "age_below_20_or_missing"

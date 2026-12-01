@@ -1,0 +1,45 @@
+["task"]
+"dataset_id" = "nhanes_2003_2004_hypertension_extended10"
+"version" = "1"
+"output_dir" = "../../data/extended10/nhanes_2003_2004/paired/classification"
+"population" = "Adults aged 20 or older with a valid yes/no response to BPQ020."
+"relationship" = "Tasks sharing this source_group_id may reuse respondents and must be grouped in future meta-evaluation. Surveys are not pooled."
+"survey_design" = "Unweighted cross-sectional adult interview classification; protected identifiers, weights and design fields remain outside X."
+["source"]
+"name" = "nhanes"
+"release" = "2003-2004"
+"source_group_id" = "nhanes_2003_2004"
+"identifier" = "SEQN"
+"input_path" = "../../data/extended10/nhanes_2003_2004/standardized/nhanes_2003_2004.parquet"
+"original_path" = "../../data/core6/nhanes_2003_2004/ingested/nhanes_2003_2004.parquet"
+"missingness_path" = "../../data/extended10/nhanes_2003_2004/standardized/nhanes_2003_2004.missingness.parquet"
+"dictionary_path" = "../../data/extended10/nhanes_2003_2004/reports/harmonization/nhanes_2003_2004/20261201T200302_e959a226/dictionary.json"
+"manifest_path" = "../../data/extended10/nhanes_2003_2004/reports/harmonization/nhanes_2003_2004/20261201T200302_e959a226/manifest.json"
+["target"]
+"variable" = "BPQ020"
+"meaning" = "{Have you/Has SP} ever been told by a doctor or other health professional that {you/s/he} had hypertension, also called high blood pressure?"
+"label_kind" = "self_reported_diagnosis_history"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2003/DataFiles/BPQ_C.htm"
+"missing_policy" = "exclude"
+"unmapped_policy" = "error"
+["target"."mapping"]
+"1" = 1
+"2" = 0
+["target"."excluded_codes"]
+"7" = "refused"
+"9" = "unknown"
+["features"]
+"include" = ["RIDAGEYR", "RIAGENDR", "SMQ020", "MCQ160C", "MCQ160E", "MCQ160F", "DMDEDUC2", "INDFMPIR", "DIQ010", "MCQ010"]
+"rationale" = "Six shared predictors plus two survey-specific predictors and the two other lifetime diagnoses."
+"default_exclusion" = "Outside the reviewed ten-predictor definition."
+"leakage_review" = "Exclude target and its follow-ups, treatments and measurements. Other diagnoses and general health are concurrent interview responses."
+["split"]
+"method" = "stratified"
+"seed" = 42
+"test_size" = 0.2
+"profile_columns" = ["RIDAGEYR", "RIAGENDR", "SMQ020", "MCQ160C", "MCQ160E", "MCQ160F"]
+[["eligibility"]]
+"column" = "RIDAGEYR"
+"operator" = "ge"
+"value" = 20
+"reason" = "age_below_20_or_missing"

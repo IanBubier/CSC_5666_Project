@@ -126,6 +126,17 @@ def test_question_batch_build_skip_failure_and_no_overwrite(csv_workflow, monkey
     assert load_task_by_id(dataset_id, root / 'batch/classification').dataset_id == dataset_id
     digest = sha256(inventory)
     assert main(args) == 2 and sha256(inventory) == digest
+    extended_args = ['build-question', 'asthma', '--predictor-set', 'extended10', '--output-dir', 'extended']
+    assert main(extended_args) == 2 and not (root / 'extended').exists()
+    config['task']['dataset_id'] = f'{group}_asthma_extended10'
+    config['split']['profile_columns'] = ['measurement']
+    write_toml(root / 'configs/classification' / f'{group}_asthma_extended10.toml', config)
+    matrix.write_text('question\tsurvey\trelease\ttarget\tshared_predictors\tsurvey_specific_predictors\t'
+                      'other_diagnosis_predictors\tstatus\textended10_status\n'
+                      'asthma\ttabular_csv\tfixture_v1\toutcome\tmeasurement\tshade\t\tcore6_prepared\textended10_prepared\n')
+    assert main(extended_args) == 0
+    report = json.loads((root / 'extended/inventory.json').read_text())
+    assert report['predictor_set'] == 'extended10' and report['releases'][0]['status'] == 'built'
 
 
 def test_unrelated_csv_entire_public_cli_pipeline(csv_workflow):

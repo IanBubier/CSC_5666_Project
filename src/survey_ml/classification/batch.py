@@ -16,7 +16,7 @@ MATRIX = Path("docs/inventories/prediction_question_matrix.tsv")
 LOGGER = logging.getLogger(__name__)
 
 
-def _releases(matrix, question):
+def _releases(matrix, question, predictor_set):
     with Path(matrix).open(encoding="utf-8", newline="") as stream:
         rows = [row for row in csv.DictReader(stream, delimiter="\t") if row["question"] == question]
     if not rows:
@@ -26,41 +26,50 @@ def _releases(matrix, question):
         group = f"{row['survey']}_{row['release'].replace('-', '_')}"
         if not re.fullmatch(r"[a-z0-9_]+", group) or group in releases:
             raise TaskError(f"Invalid or duplicate release in question matrix: {group}")
-        if row["status"] not in ("candidate", "core6_prepared"):
+        if predictor_set == "extended10":
+            row["status"] = row.get("extended10_status", "candidate")
+        if row["status"] not in ("candidate", f"{predictor_set}_prepared"):
             raise TaskError(f"Unknown matrix status for {group}: {row['status']}")
         releases[group] = row
     return releases
 
 
-def build_question(question, output_dir, *, config_dir=Path("configs/classification"), matrix=MATRIX):
+def build_question(question, output_dir, *, predictor_set="core6", config_dir=Path("configs/classification"), matrix=MATRIX):
     if question not in QUESTIONS:
         raise TaskError(f"Unknown prediction question: {question}")
-    releases = _releases(matrix, question)
-    if not any(row["status"] == "core6_prepared" for row in releases.values()):
-        raise TaskError(f"No reviewed core6 definitions listed for {question}")
+    if predictor_set not in ("core6", "extended10"):
+        raise TaskError(f"Unknown predictor set: {predictor_set}")
+    releases = _releases(matrix, question, predictor_set)
+    if not any(row["status"] == f"{predictor_set}_prepared" for row in releases.values()):
+        raise TaskError(f"No reviewed {predictor_set} definitions listed for {question}")
     root = Path(output_dir)
-    report = {"schema_version": 1, "question": question, "matrix_sha256": sha256(matrix),
+    report = {"schema_version": 1, "question": question, "predictor_set": predictor_set, "matrix_sha256": sha256(matrix),
               "status": "running", "releases": []}
     root.mkdir(parents=True, exist_ok=False)
     inventory = root / "inventory.json"
     write_json(inventory, report)
     failed = False
     for group, row in releases.items():
-        dataset_id = f"{group}_{question}_core6"
+        dataset_id = f"{group}_{question}_{predictor_set}"
         entry = {"dataset_id": dataset_id, "source": row["survey"], "release": row["release"]}
         report["releases"].append(entry)
         if row["status"] == "candidate":
-            entry.update(status="skipped", reason="Candidate release; core6 preparation is pending.")
+            entry.update(status="skipped", reason=f"Candidate release; {predictor_set} preparation is pending.")
         else:
             try:
                 path = Path(config_dir) / f"{dataset_id}.toml"
                 task = construct(path, export=False)
                 definition = task.metadata["definition"]
+                predictors = row["shared_predictors"].split()
+                if predictor_set == "extended10":
+                    if definition["split"].get("profile_columns") != row["shared_predictors"].split():
+                        raise TaskError(f"Extended task must group on the shared predictors: {dataset_id}")
+                    predictors += row["survey_specific_predictors"].split() + row["other_diagnosis_predictors"].split()
                 if (task.dataset_id != dataset_id or task.metadata["source_group_id"] != group
                         or definition["source"]["release"] != row["release"]
                         or definition["source"]["name"] != row["survey"]
                         or definition["target"]["variable"] != row["target"]
-                        or list(task.X) != row["shared_predictors"].split()):
+                        or list(task.X) != predictors):
                     raise TaskError(f"Task definition disagrees with the matrix: {dataset_id}")
                 parent = root / "classification"
                 save_task(task, parent / dataset_id)

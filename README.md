@@ -6,8 +6,8 @@ classification tasks. A limited **Stage 4 prototype** adds eight information-the
 descriptors, Random Forest/GaussianNB benchmarking, and an optional in-sample logistic
 selector. It does not establish whether meta-features improve classifier selection.
 
-The current collection has **54 six-predictor datasets**. Each of 11 NHANES cycles
-and seven NHIS years contributes one dataset each for diabetes, hypertension and
+The current collection has **54 six-predictor datasets and 54 paired ten-predictor datasets**. Each of 11 NHANES cycles
+and seven NHIS years contributes both predictor sets for diabetes, hypertension and
 asthma diagnosis history among adults aged 20 or older. Each dataset belongs to a
 single release. Four earlier diabetes tasks are also available. See the
 [dataset guide and release counts](docs/prediction_questions.md) and the
@@ -32,7 +32,7 @@ load a completed task; you do not need to rerun ingestion.
 | Install and run the project | [Set up your environment](#set-up-your-environment) |
 | Use the prepared datasets in Python | [Load a task through the Python API](#load-a-task-through-the-python-api) |
 | Build all releases for one diagnosis | [Find and inspect the current datasets](#find-and-inspect-the-current-datasets) |
-| Extend the six-predictor datasets | [Next dataset-preparation step](#next-dataset-preparation-step) |
+| Use the ten-predictor datasets | [Compare predictor sets](#compare-predictor-sets) |
 | Rebuild datasets from raw files | [Run the complete preparation workflow](#run-the-complete-preparation-workflow) |
 | Prepare a dataset from Python | [Prepare and load a dataset from Python](#prepare-and-load-a-dataset-from-python) |
 | Find other available Python functions | [Python API reference](#python-api-reference) |
@@ -160,7 +160,10 @@ each file at its listed project-relative path and check its SHA-256 digest.
 | NHIS | `nhis_<year>_core6.toml` for 2019–2022 and 2025. Use `nhis_2023.toml` or `nhis_2024.toml` for the two earlier preparations. | Annual Sample Adult ZIP, component documentation, Sample Adult SAS definitions and full codebook PDF |
 
 For either survey, select `configs/classification/<release>_<question>_core6.toml`.
-The separate original diabetes tasks use their own configurations and feature lists.
+For the ten-predictor version, use both `configs/<release>_extended10.toml` and
+`configs/classification/<release>_<question>_extended10.toml` with the same raw files.
+These survey configs apply the extended harmonization rules. The four earlier
+diabetes tasks use their own configurations and feature lists.
 
 ### Run all three stages
 
@@ -258,7 +261,7 @@ validation and provenance requirements.
 | `survey_ml.harmonization.pipeline` | `generate_dictionary(config, config_path)` | Writes the variable dictionary; returns `(dictionary, dictionary_path)` |
 | `survey_ml.harmonization.pipeline` | `run_harmonization(config, config_path, *, export=True)` | Harmonizes against configured Stage 1 provenance; returns `(manifest, manifest_path)` |
 | `survey_ml.classification.pipeline` | `construct(path, *, export=True)` | Builds a validated task from a task TOML and Stage 2 artifacts; returns `ClassificationTask`; saves by default |
-| `survey_ml.classification.batch` | `build_question(question, output_dir, *, config_dir, matrix)` | Rebuilds the reviewed six-predictor tasks for one diagnosis from prepared inputs. Returns the batch inventory and writes it to `inventory.json`. The config directory and matrix default to project paths. |
+| `survey_ml.classification.batch` | `build_question(question, output_dir, *, predictor_set="core6", config_dir, matrix)` | Rebuilds the reviewed tasks for the selected predictor set for one diagnosis from prepared inputs. Returns the batch inventory and writes it to `inventory.json`. The config directory and matrix default to project paths. |
 | `survey_ml.classification.storage` | `save_task(task, directory)` | Validates and saves a task to a new directory; returns that directory's path |
 
 For example, load a shared bundle without a task configuration lookup:
@@ -312,7 +315,7 @@ in the project root and use a fresh destination:
 .\.venv\Scripts\survey-ml.exe build-question asthma --output-dir data/question_batches/asthma_demo
 ```
 
-Use `diabetes`, `hypertension`, or `asthma`. This Stage 3 command requires the
+Add `--predictor-set extended10` and choose another fresh output directory to build the ten-predictor tasks. The default is `core6`. Use `diabetes`, `hypertension`, or `asthma`. This Stage 3 command requires the
 prepared tables, dictionaries and manifests referenced in the release configs.
 It selects reviewed rows from the prediction-question matrix and rebuilds each
 release independently. In the current matrix each question has 18 reviewed
@@ -333,8 +336,7 @@ task = load_task_by_id("nhis_2024_asthma_core6",
                        root="data/question_batches/asthma_demo/classification")
 ```
 
-The [prediction-question inventory](docs/prediction_questions.md) lists 54
-prepared adult diabetes, hypertension and asthma tasks with six shared predictors,
+The [prediction-question inventory](docs/prediction_questions.md) lists the paired adult diabetes, hypertension and asthma tasks,
 including retained counts by release and instructions for reproducing a task. Load an ID such as
 `nhis_2024_asthma_core6` with the same Python API. The table below lists the
 four earlier diabetes bundles.
@@ -395,23 +397,29 @@ question batch writes into its chosen output directory. Pass that run's
 
 ## Teammate development guide
 
-### Next dataset-preparation step
+### Compare predictor sets
 
-**Step 5 is the proposed ten-predictor extension.** The existing six-predictor
-datasets are ready for downstream work. The following sequence is planned:
+Load the two versions by ID. Each pair contains the same adults, target labels,
+respondent groups and train/test assignments. The extended bundle adds four
+columns and preserves missing values. The configured location is
+`data/extended10/<release>/paired/classification/<dataset_id>/`.
 
-1. Pilot all three diagnoses in NHANES 2017–2018 and NHIS 2024. Add adult education
-   and family income relative to the poverty threshold for NHANES, or Census region
-   and self-rated general health for NHIS. For each target, also add the other two
-   diagnosis histories. For example, the diabetes task adds hypertension and asthma.
-2. Check definitions, response codes and missingness against the release codebooks.
-   Give each extension its own task ID and keep its release's source-group ID.
-   Compare respondent IDs, target labels and split assignments with the six-predictor
-   task so a change in participants or splits cannot masquerade as a predictor effect.
-3. Review the added variables release by release, build the qualifying tasks and
-   extend the inventory and batch command to select the predictor set. The current
-   `build-question` command builds six-predictor tasks. See the
-   [prediction questions and proposed predictors](docs/prediction_questions.md).
+```python
+from survey_ml.classification import load_task_by_id
+
+baseline = load_task_by_id("nhis_2024_diabetes_core6")
+extended = load_task_by_id("nhis_2024_diabetes_extended10")
+X6, y6 = baseline.partition("train")
+X10, y10 = extended.partition("train")
+assert X6.equals(X10[X6.columns]) and y6.equals(y10)
+```
+
+NHANES adds adult education and family income relative to the poverty threshold.
+NHIS adds Census region and self-rated general health. Both add the other two
+diagnosis histories. Use the extended sets for comparisons within a survey and
+keep paired versions together for meta-level evaluation. See the
+[release guide](docs/prediction_questions.md) and
+[verified ten-predictor inventory](docs/inventories/extended10_verified.json).
 
 ### Where to implement remaining functionality
 
@@ -596,7 +604,7 @@ checks real data and requires the documented local artifacts:
 
 Routine tests cover synthetic fixtures and versioned configuration. The integration
 suite also needs local raw files, verification runs, prepared source tables and all
-54 six-predictor bundles at their configured paths. It performs no downloads.
+paired six- and ten-predictor bundles at their configured paths. It performs no downloads.
 Coverage from the parent test process omits code executed only in subprocess CLI runs.
 Logs contain aggregate information, not respondent records. Error cases exit nonzero
 (the Python CLI returns 2 for configuration/data errors).

@@ -1,11 +1,11 @@
 # Adult diagnosis-history dataset families
 
-The [release matrix](inventories/prediction_question_matrix.tsv) groups 54 prepared
-tasks by question, then survey and release. Each row describes a separate adult
-dataset. The four existing diabetes bundles retain their original eligibility,
-predictor lists and IDs. Each of the 18 releases has three six-predictor bundles. The ten-predictor extensions remain proposals.
+The [release matrix](inventories/prediction_question_matrix.tsv) groups 54
+release/question pairs by question, then survey and release. Each row identifies
+two adult datasets with matching cohorts. Each release has three six-predictor
+bundles and three ten-predictor bundles. Four earlier diabetes tasks are also available.
 
-## Prepared six-predictor tasks
+## Eligible respondents in both predictor sets
 
 | Release | Diabetes | Hypertension | Asthma |
 |---|---:|---:|---:|
@@ -28,8 +28,9 @@ predictor lists and IDs. Each of the 18 releases has three six-predictor bundles
 | NHIS 2024 | 32,079 | 32,059 | 32,078 |
 | NHIS 2025 | 23,782 | 23,758 | 23,783 |
 
-Each count is the number of eligible adults with a usable target. All 54
-use the six source columns in the matrix, including age in documented whole
+Each count is the number of eligible adults with a usable target in either
+version of the task. Both versions include the shared six source columns,
+including age in documented whole
 years with the release's upper code preserved. For cross-survey comparisons,
 use the public helper below to retrieve the common representation. Each release
 keeps one source-group ID across outcomes. Partition assignments are task-specific.
@@ -85,7 +86,7 @@ configurations with a fresh output directory:
 
 Use adults aged 20 or older and an explicit yes/no reported professional diagnosis.
 For each question, use the six shared concepts below for comparisons across
-surveys. Within each survey, the proposed extended set adds its two survey-specific
+surveys. Within each survey, the extended set adds its two survey-specific
 predictors and the two other diagnosis histories shown here (ten predictors).
 
 | Target | NHANES / NHIS | Other diagnoses in extended set | Exclude from predictors |
@@ -107,14 +108,38 @@ for this cross-sectional classification question; onset order is unknown.
 | Ever diagnosed with heart attack | MCQ160E | MIEV_A | Include the myocardial infarction wording. Keep this separate from coronary heart disease. |
 | Ever diagnosed with stroke | MCQ160F | STREV_A | Map the ever-diagnosed item to yes/no. |
 
-For the **NHANES extension**, use adult educational attainment (DMDEDUC2)
-and family income relative to the poverty threshold (INDFMPIR). Compare category
-labels, income-ratio caps and missingness by cycle. For the **NHIS extension**,
-use Census region (REGION) and self-rated general health (PHSTAT_A). Align
-region labels and the ordered health categories. General health can reflect
-consequences of diagnosis, so retain the shared-only version for comparison.
-NHIS education was left out of the seven-year extension because the same public
-variable was not confirmed across all seven releases.
+**NHANES.** Adult education (DMDEDUC2) retains the five ordered levels from
+less than ninth grade through college graduate or above. Refused (7) and unknown
+(9) are missing. Family income relative to the poverty threshold (INDFMPIR) is
+continuous, with 5 representing 5 or higher. When diabetes is a predictor,
+DIQ010 retains borderline (3) as a separate response. When diabetes is the
+target, the eligibility audit excludes that response.
+
+**NHIS.** REGION retains the four Census regions. PHSTAT_A retains the five
+ordered levels from excellent (1) through poor (5). Refused (7), not ascertained
+(8), and unknown (9) are represented as missing according to each item’s codebook.
+Self-rated general health and the other diagnoses are contemporaneous with the
+target and can reflect consequences of illness.
+
+**Paired comparisons.** Each extended definition groups identical profiles on
+the six shared predictors before making its split. This reproduces the original
+grouping even when added predictors distinguish people in the same group. The
+[extended inventory](inventories/extended10_verified.json) records class counts,
+partition sizes, exclusions and predictor missingness. Validation compares each
+bundle with its baseline and the added values with original responses.
+
+Use the registered task ID or the release's `paired/classification/` directory.
+The initial NHANES 2017–2018 and NHIS 2024 diabetes pilot artifacts in the
+unregistered `data/extended10/<release>/classification/` directories predate
+the split correction and are excluded from the verified inventory.
+
+To rebuild one task, use the matching extended survey and classification TOMLs.
+For a batch from prepared sources, use a fresh destination:
+
+```powershell
+.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhanes_2017_2018_extended10.toml --task-config configs/classification/nhanes_2017_2018_diabetes_extended10.toml --output-dir data/reproductions/nhanes_diabetes_extended_01
+.\.venv\Scripts\survey-ml.exe build-question asthma --predictor-set extended10 --output-dir data/question_batches/asthma_extended_01
+```
 
 ## Evidence and build status
 

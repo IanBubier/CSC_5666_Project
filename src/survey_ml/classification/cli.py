@@ -17,6 +17,7 @@ def add_commands(commands):
         if name == "build-question":
             from survey_ml.classification.batch import QUESTIONS
             command.add_argument("question", choices=QUESTIONS)
+            command.add_argument("--predictor-set", choices=("core6", "extended10"), default="core6")
             command.add_argument("--output-dir", required=True, type=Path, help="Fresh batch directory")
         elif name in {"list-tasks", "build-tasks"}:
             command.add_argument("--config-dir", type=Path, default=Path("configs/classification"))
@@ -33,7 +34,7 @@ def execute(args):
     if args.command == "build-question":
         from collections import Counter
         from survey_ml.classification.batch import build_question
-        report = build_question(args.question, args.output_dir)
+        report = build_question(args.question, args.output_dir, predictor_set=args.predictor_set)
         counts = Counter(row["status"] for row in report["releases"])
         print(f"{args.question}: {counts['built']} built, {counts['skipped']} skipped, "
               f"{counts['failed']} failed. Inventory: {args.output_dir / 'inventory.json'}")

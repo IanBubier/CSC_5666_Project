@@ -1,0 +1,42 @@
+"schema_version" = 1
+["survey"]
+"name" = "nhis"
+"release" = "2023"
+"raw_dir" = "../data/raw/nhis_2023"
+"source_url" = "https://www.cdc.gov/nchs/nhis/documentation/index.html"
+["experiment"]
+"name" = "diabetes_release_pilot"
+"random_seed" = 42
+["ingestion"]
+"dataset_id" = "nhis_2023"
+"base_component" = "adult"
+"output_dir" = "../data/extended10/nhis_2023/ingested"
+"report_dir" = "../data/extended10/nhis_2023/reports/ingestion"
+"inventory_path" = "../docs/inventories/nhis_2023.json"
+"collision_policy" = "error"
+[["ingestion"."components"]]
+"id" = "adult"
+"filename" = "adult23csv.zip"
+"format" = "csv_zip"
+"structure" = "respondent"
+"url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Datasets/NHIS/2023/adult23csv.zip"
+"documentation_url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2023/adult-summary.pdf"
+"sha256" = "e6f0918e683e1d756e4298470737b4c99777e8a90ea9ee7488544b917f058585"
+["harmonization"]
+"input_path" = "../data/pilots/nhis_2023_verified/ingested/nhis_2023.parquet"
+"source_manifest" = "../data/pilots/nhis_2023_verified/reports/ingestion/nhis_2023/20261130T025130_6bdc1c79/manifest.json"
+"output_dir" = "../data/extended10/nhis_2023/standardized"
+"report_dir" = "../data/extended10/nhis_2023/reports/harmonization"
+"dictionary_path" = "../data/extended10/nhis_2023/metadata/dictionary.json"
+"rules_path" = "harmonization/nhis_2023_extended10.toml"
+[["harmonization"."documents"]]
+"component" = "adult"
+"path" = "../data/raw/nhis_2023/documentation/Adult.sas"
+"format" = "nhis_sas"
+"encoding" = "cp1252"
+"url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Program_Code/NHIS/2023/Adult.sas"
+[["harmonization"."documents"]]
+"component" = "adult"
+"path" = "../data/raw/nhis_2023/documentation/adult-codebook.pdf"
+"format" = "nhis_pdf"
+"url" = "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2023/adult-codebook.pdf"

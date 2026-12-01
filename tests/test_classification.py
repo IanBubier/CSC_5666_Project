@@ -176,6 +176,22 @@ def test_group_aware_and_duplicate_profiles(inputs):
     pd.testing.assert_series_equal(task.splits,build(inputs).splits)
 
 
+def test_paired_predictor_extension_keeps_reference_grouping(inputs):
+    frame, _, config = inputs
+    frame.loc[20, ['measure', 'category']] = frame.loc[0, ['measure', 'category']]
+    baseline = build(inputs)
+    frame.loc[20, 'age'] = 45
+    config['split']['profile_columns'] = ['measure', 'category']
+    config['features']['include'].append('age')
+    extended = build(inputs)
+    pd.testing.assert_series_equal(extended.groups, baseline.groups)
+    pd.testing.assert_series_equal(extended.splits, baseline.splits)
+    assert extended.metadata['identical_predictor_profile_excess_rows'] == 0
+    config['split']['profile_columns'] = ['diagnosis']
+    with pytest.raises(TaskError, match='profile_columns'):
+        build(inputs)
+
+
 def test_automatic_duplicate_grouping(inputs):
     f,d,c = inputs
     f.loc[20,['measure','category']] = f.loc[0,['measure','category']]

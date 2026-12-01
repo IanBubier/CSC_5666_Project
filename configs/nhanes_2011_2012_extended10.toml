@@ -1,0 +1,88 @@
+"schema_version" = 1
+["survey"]
+"name" = "nhanes"
+"release" = "2011-2012"
+"raw_dir" = "../data/raw/nhanes_2011_2012"
+"source_url" = "https://wwwn.cdc.gov/nchs/nhanes/default.aspx"
+["experiment"]
+"name" = "core6_release_expansion"
+"random_seed" = 42
+["ingestion"]
+"dataset_id" = "nhanes_2011_2012"
+"base_component" = "DEMO_G"
+"output_dir" = "../data/extended10/nhanes_2011_2012/ingested"
+"report_dir" = "../data/extended10/nhanes_2011_2012/reports/ingestion"
+"inventory_path" = "../docs/inventories/nhanes_2011_2012_core6.json"
+"collision_policy" = "error"
+[["ingestion"."components"]]
+"id" = "BPQ_G"
+"filename" = "BPQ_G.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/BPQ_G.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/BPQ_G.htm"
+"sha256" = "39c5a0ee1d76e6f3df867c0057986a21f4a028038002c43214c5af8bdec83cae"
+[["ingestion"."components"]]
+"id" = "DEMO_G"
+"filename" = "DEMO_G.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/DEMO_G.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/DEMO_G.htm"
+"sha256" = "eaf0525d1952626885af3e935415a1f66ad62c18698080e7354789c125af252d"
+[["ingestion"."components"]]
+"id" = "DIQ_G"
+"filename" = "DIQ_G.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/DIQ_G.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/DIQ_G.htm"
+"sha256" = "a9d5475e0cd66d6a7bc30230345ed0172a9abcbc0a7a4145a35025c827a52a87"
+[["ingestion"."components"]]
+"id" = "MCQ_G"
+"filename" = "MCQ_G.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/MCQ_G.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/MCQ_G.htm"
+"sha256" = "7538eb86c72b81fd5e76b56120fcb068ed38149d44650e9e750670ad58658d52"
+[["ingestion"."components"]]
+"id" = "SMQ_G"
+"filename" = "SMQ_G.XPT"
+"format" = "xpt"
+"structure" = "respondent"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQ_G.xpt"
+"documentation_url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQ_G.htm"
+"sha256" = "69f2375f036a815082b1e97110e79c505b91e0985c61696f8eaacf94828115dc"
+["harmonization"]
+"input_path" = "../data/core6/nhanes_2011_2012/ingested/nhanes_2011_2012.parquet"
+"source_manifest" = "../data/core6/nhanes_2011_2012/reports/ingestion/nhanes_2011_2012/20261201T064445_d8212e53/manifest.json"
+"output_dir" = "../data/extended10/nhanes_2011_2012/standardized"
+"report_dir" = "../data/extended10/nhanes_2011_2012/reports/harmonization"
+"dictionary_path" = "../data/extended10/nhanes_2011_2012/metadata/dictionary.json"
+"rules_path" = "harmonization/nhanes_2011_2012_extended10.toml"
+[["harmonization"."documents"]]
+"component" = "BPQ_G"
+"path" = "../data/raw/nhanes_2011_2012/documentation/BPQ_G_BPQ_G.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/BPQ_G.htm"
+[["harmonization"."documents"]]
+"component" = "DEMO_G"
+"path" = "../data/raw/nhanes_2011_2012/documentation/DEMO_G_DEMO_G.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/DEMO_G.htm"
+[["harmonization"."documents"]]
+"component" = "DIQ_G"
+"path" = "../data/raw/nhanes_2011_2012/documentation/DIQ_G_DIQ_G.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/DIQ_G.htm"
+[["harmonization"."documents"]]
+"component" = "MCQ_G"
+"path" = "../data/raw/nhanes_2011_2012/documentation/MCQ_G_MCQ_G.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/MCQ_G.htm"
+[["harmonization"."documents"]]
+"component" = "SMQ_G"
+"path" = "../data/raw/nhanes_2011_2012/documentation/SMQ_G_SMQ_G.htm"
+"format" = "nhanes_html"
+"url" = "https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2011/DataFiles/SMQ_G.htm"
