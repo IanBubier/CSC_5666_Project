@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.integration
 @pytest.mark.parametrize('dataset,rows,features,positive',[
-    ('nhanes_2017_2018',5393,47,876),('nhis_2024',32600,42,3709)])
+    ('nhanes_2017_2018',5393,6,876),('nhis_2024',32079,6,3696)])
 def test_real_task_source_preservation_reproduction_and_targets(dataset,rows,features,positive):
-    path = ROOT/'configs/classification'/f'{dataset}_diabetes.toml'
+    path = ROOT/'configs/classification'/f'{dataset}_diabetes_core6.toml'
     config,paths = load_definition(path)
     before={key:sha256(p) for key,p in paths.items() if key!='output_dir'}
     task=construct(path,export=False)
@@ -41,7 +41,7 @@ def test_real_task_source_preservation_reproduction_and_targets(dataset,rows,fea
         assert not {'LBXGH','LBXGLU','LBDGLUSI','BPXDI1','INDFMPIR'} & set(task.X)
     else:
         assert numeric.value_counts().to_dict() == {2:28891,1:3709,7:18,9:11}
-        selected=numeric.isin([1,2])
+        selected=pd.to_numeric(original.AGEP_A).between(20,85) & numeric.isin([1,2])
         assert not any(c.startswith(('DIB','DIFYR')) for c in task.X)
         assert not {'PREDIB_A','GESDIB_A'} & set(task.X)
     assert int(selected.sum()) == rows

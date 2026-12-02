@@ -23,17 +23,18 @@ X, y, feature_types, metadata/provenance, groups, splits and audit tables. The l
 ClassificationDataset protocol remains compatible. Downstream code should consume
 the classification interface rather than import source loading functions.
 
-Two releases cannot establish broad classifier-selection generalization. Future
-design must define independent tasks, prevent leakage across related observations,
+The 108 registered tasks share 18 source releases. Evaluation must account for
+related releases and prevent leakage across related observations,
 and distinguish exploratory associations from external validation. The Stage 4
 prototype defines entropy, mutual information and discretization in
 [its methodology](stage4_prototype.md). Equivalent variables and noise–signal
 ratio remain future decisions.
 
-Stages 2 and 3 now provide conservative standardization and two reported
-diabetes-history classification tasks. The functional audit verified byte-level
+Stages 2 and 3 provide conservative standardization and paired six- and ten-predictor
+tasks for diabetes, hypertension and asthma diagnosis history. See the
+[release guide](prediction_questions.md). The original functional audit verified byte-level
 XPT zero correction in regenerated outputs and reviewed the NHIS age/sleep types.
-Legacy artifacts remain unchanged. A minimal local CSV adapter and documented
+A minimal local CSV adapter and documented
 single-command workflow demonstrate source independence. Scientific restrictions
 and provenance are described in verification_report.md. The downstream Stage 4
 prototype now computes eight information-theoretic descriptors and benchmarks

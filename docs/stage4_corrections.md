@@ -1,5 +1,8 @@
 # Stage 4 correctness fixes and verification
 
+**Historical report.** The diabetes bundles used in this run have been retired.
+See the [current release guide](prediction_questions.md) for available tasks and reproduction instructions.
+
 The corrected real-data prototype completed using five folds and seed 42 for both
 audited diabetes-history tasks. Its artifacts are local and ignored by Git:
 `outputs/prototype_corrected_20261118/`. Earlier artifacts and the historical

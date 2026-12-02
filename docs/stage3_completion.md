@@ -1,5 +1,8 @@
 # Stage 3 completion report
 
+**Historical report.** The diabetes bundles used in this run have been retired.
+See the [current release guide](prediction_questions.md) for available tasks and reproduction instructions.
+
 Stage 3 is implemented and validated on Windows/Python 3.12.3. The two tasks below
 were constructed from actual Stage 2 tables, saved, reloaded, and independently
 reconstructed to verify their split assignments. No meta-feature engine, fitted

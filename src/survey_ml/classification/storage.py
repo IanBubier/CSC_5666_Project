@@ -38,9 +38,15 @@ def load_task(directory):
     directory = Path(directory)
     try:
         metadata = json.loads((directory / "metadata.json").read_text(encoding="utf-8"))
+        if not isinstance(metadata, dict) or not all(
+            isinstance(metadata.get(key), dict) for key in ("task", "feature_types", "files")
+        ):
+            raise TaskError("Invalid task bundle metadata")
         required = {"X.parquet", "y.parquet", "splits.parquet", "observations.parquet", "audit.parquet", "missingness.parquet"}
         if not required.issubset(metadata["files"]) or set(metadata["files"]) - (required | {"groups.parquet"}):
             raise TaskError("Invalid task bundle file inventory")
+        if (directory / "groups.parquet").exists() and "groups.parquet" not in metadata["files"]:
+            raise TaskError("Task inventory omits saved groups")
         tables = {}
         for name, digest in metadata["files"].items():
             path = directory / name
@@ -52,7 +58,7 @@ def load_task(directory):
                                   tables["groups"]["group_id"] if "groups" in tables else None,
                                   tables["splits"]["partition"], tables["observations"], tables["audit"],
                                   tables["missingness"]).validate()
-    except (OSError, KeyError, ValueError) as exc:
+    except (OSError, KeyError, TypeError, ValueError) as exc:
         raise TaskError(f"Cannot load classification task {directory}: {exc}") from exc
 
 

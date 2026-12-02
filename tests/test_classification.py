@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from survey_ml.classification import TaskError, load_task
+from survey_ml.classification import TaskError, load_task, load_task_set
 from survey_ml.classification.build import build_task, summarize
 from survey_ml.classification.pipeline import construct, write_inventory
 from survey_ml.classification.settings import validate_definition, load_definition, list_definitions
@@ -259,6 +259,31 @@ def test_invalid_definitions(inputs,section,key,value):
     with pytest.raises(TaskError): validate_definition(inputs[2])
 
 
+def test_load_task_set_filters_and_validates_every_bundle(inputs, tmp_path):
+    matrix = tmp_path / 'matrix.tsv'
+    matrix.write_text('question\tsurvey\trelease\tstatus\textended10_status\n'
+                      'asthma\texternal\tv1\tcore6_prepared\textended10_prepared\n'
+                      'asthma\texternal\tv2\tcandidate\tcandidate\n')
+    ids = ['external_v1_asthma_core6', 'external_v1_asthma_extended10']
+    for dataset_id in ids:
+        inputs[2]['task']['dataset_id'] = dataset_id
+        save_task(build(inputs), tmp_path / dataset_id)
+    filters = dict(survey='external', release='v1', matrix=matrix, root=tmp_path)
+    tasks = load_task_set(**filters)
+    assert list(tasks) == ids and all(k == task.dataset_id for k, task in tasks.items())
+    assert list(load_task_set(question='asthma', predictor_set='extended10', **filters)) == ids[1:]
+    assert list(load_task_set(ids[::-1], root=tmp_path)) == ids[::-1]
+    with pytest.raises(TaskError, match='No datasets'):
+        load_task_set(release='v2', matrix=matrix, root=tmp_path)
+    with pytest.raises(TaskError, match='unique'):
+        load_task_set(ids + ids, root=tmp_path)
+    with pytest.raises(TaskError, match='filters'):
+        load_task_set(ids, **filters)
+    (tmp_path / ids[-1] / 'X.parquet').write_bytes(b'changed')
+    with pytest.raises(TaskError, match='checksum'):
+        load_task_set(**filters)
+
+
 def test_parquet_reload_checksums_and_metadata(inputs,tmp_path):
     task = build(inputs)
     out = save_task(task,tmp_path/'task')
@@ -271,6 +296,20 @@ def test_parquet_reload_checksums_and_metadata(inputs,tmp_path):
     with pytest.raises(TaskError,match='already exists'): save_task(task,out)
     with (out/'X.parquet').open('ab') as stream: stream.write(b'corrupt')
     with pytest.raises(TaskError,match='checksum'): load_task(out)
+
+
+def test_bundle_loader_reports_invalid_inventory_and_preserves_groups(inputs, tmp_path):
+    directory = save_task(build(inputs), tmp_path / "task")
+    path = directory / "metadata.json"
+    metadata = json.loads(path.read_text())
+    del metadata["files"]["groups.parquet"]
+    path.write_text(json.dumps(metadata))
+    with pytest.raises(TaskError, match="omits saved groups"):
+        load_task(directory)
+    metadata["files"] = list(metadata["files"])
+    path.write_text(json.dumps(metadata))
+    with pytest.raises(TaskError, match="Invalid task bundle metadata"):
+        load_task(directory)
 
 
 def toml_text(config):
@@ -360,7 +399,15 @@ def test_definition_validation_does_not_require_data():
     root=Path(__file__).resolve().parents[1]
     definitions = list_definitions(root / 'configs/classification')
     registered = {config['task']['dataset_id'] for _, config, _ in definitions}
-    assert {
-        'nhanes_2015_2016_diabetes', 'nhanes_2017_2018_diabetes',
-        'nhis_2023_diabetes', 'nhis_2024_diabetes',
-    } <= registered
+    import csv
+    with (root / 'docs/inventories/prediction_question_matrix.tsv').open() as stream:
+        rows = list(csv.DictReader(stream, delimiter='\t'))
+    expected = {
+        f"{row['survey']}_{row['release'].replace('-', '_')}_{row['question']}_{variant}"
+        for row in rows for variant, field in [('core6', 'status'), ('extended10', 'extended10_status')]
+        if row[field] == f'{variant}_prepared'
+    }
+    assert expected <= registered
+    retired = {'nhanes_2015_2016_diabetes', 'nhanes_2017_2018_diabetes',
+               'nhis_2023_diabetes', 'nhis_2024_diabetes'}
+    assert registered.isdisjoint(retired)

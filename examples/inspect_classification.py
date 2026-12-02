@@ -8,7 +8,7 @@ from survey_ml.classification import load_task, load_task_by_id, list_tasks
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task-dir", type=Path)
-    parser.add_argument("--dataset-id", default="nhanes_2017_2018_diabetes")
+    parser.add_argument("--dataset-id", default="nhanes_2017_2018_diabetes_core6")
     args = parser.parse_args()
     configs = Path(__file__).resolve().parents[1] / "configs/classification"
     print("Available tasks:", [t["dataset_id"] for t in list_tasks(configs)])

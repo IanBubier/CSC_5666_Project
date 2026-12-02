@@ -213,7 +213,7 @@ def test_invalid_external_dictionary_is_actionable(tmp_path,value):
 
 @pytest.mark.integration
 @pytest.mark.parametrize('source,dataset',[('nhanes_final','nhanes_2017_2018'),('nhis_final','nhis_2024')])
-def test_actual_cli_workflows_repeat_exactly_and_audit_harmonization(source,dataset):
+def test_actual_source_preparation_repeats_exactly_and_audits_harmonization(source,dataset):
     from survey_ml.harmonization.metadata import PROTECTED, code_key
     project=Path(__file__).resolve().parents[1]
     roots=[project/'data/verification'/f'{source}_{run}' for run in ('a','b')]
@@ -222,11 +222,6 @@ def test_actual_cli_workflows_repeat_exactly_and_audit_harmonization(source,data
     for folder,filename in [('ingested',dataset+'.parquet'),('standardized',dataset+'.parquet'),
                             ('standardized',dataset+'.missingness.parquet')]:
         pd.testing.assert_frame_equal(pd.read_parquet(roots[0]/folder/filename),pd.read_parquet(roots[1]/folder/filename),check_exact=True)
-    a=load_task_by_id(dataset+'_diabetes',roots[0]/'classification')
-    b=load_task_by_id(dataset+'_diabetes',roots[1]/'classification')
-    pd.testing.assert_frame_equal(a.X,b.X,check_exact=True)
-    pd.testing.assert_series_equal(a.y,b.y,check_exact=True)
-    pd.testing.assert_series_equal(a.splits,b.splits)
     manifest=json.loads(Path(workflows[0]['stages']['harmonization']).read_text())
     d=json.loads(Path(manifest['dictionary']['path']).read_text())
     report=json.loads(Path(manifest['quality_report']['path']).read_text())
@@ -250,12 +245,12 @@ def test_actual_cli_workflows_repeat_exactly_and_audit_harmonization(source,data
             assert legacy.loc[changed,col].eq(5.397605346934028e-79).all()
             count+=int(changed.sum())
         assert count==19626
-        assert str(a.X.RIDAGEYR.dtype)=='Int64'
+        assert str(standard.RIDAGEYR.dtype)=='Int64'
     else:
-        assert a.feature_types['AGEP_A']==a.feature_types['SLPHOURS_A']=='discrete'
-        assert str(a.X.AGEP_A.dtype)==str(a.X.SLPHOURS_A.dtype)=='Int64'
-        assert a.X.AGEP_A.dropna().between(18,85).all()
-        assert a.X.SLPHOURS_A.dropna().between(1,24).all()
+        assert d['variables']['AGEP_A']['semantic_type']==d['variables']['SLPHOURS_A']['semantic_type']=='discrete'
+        assert str(standard.AGEP_A.dtype)==str(standard.SLPHOURS_A.dtype)=='Int64'
+        assert standard.AGEP_A.dropna().between(18,85).all()
+        assert standard.SLPHOURS_A.dropna().between(1,24).all()
 
 
 @pytest.mark.integration
@@ -263,4 +258,13 @@ def test_audit_preserves_all_preexisting_artifacts():
     root=Path(__file__).resolve().parents[1]
     snapshot=json.loads((root/'outputs/verification_preservation_before.json').read_text())
     assert len(snapshot)==66
-    assert all(sha256(root/path)==digest for path,digest in snapshot.items())
+    # The snapshot predates retirement of the two original classification exports.
+    for name, digest in snapshot.items():
+        path = Path(name)
+        retired = (path.parent == Path('data/classification') and path.name == 'inventory.json'
+                   or path.parent.parent == Path('data/classification')
+                   and path.parent.name in {'nhanes_2017_2018_diabetes', 'nhis_2024_diabetes'})
+        if retired:
+            assert not (root / path).exists()
+        else:
+            assert sha256(root / path) == digest

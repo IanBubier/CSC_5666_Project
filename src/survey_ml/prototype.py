@@ -141,6 +141,6 @@ def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
             "files": {path.name: sha256(path) for path in sorted(stage.glob("*.parquet"))},
             "limitations": ["Meta-features and base-model validation use only each task's saved training partition.",
                             "Saved test scores are descriptive base-model results; they do not evaluate the selector.",
-                            "Two source groups cannot establish meta-selector generalization."]})
+                            "Selector predictions are in-sample; generalization requires evaluation on held-out source groups."]})
         stage.replace(output_dir)
     return json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))

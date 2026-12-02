@@ -3,7 +3,7 @@
 The [release matrix](inventories/prediction_question_matrix.tsv) groups 54
 release/question pairs by question, then survey and release. Each row identifies
 two adult datasets with matching cohorts. Each release has three six-predictor
-bundles and three ten-predictor bundles. Four earlier diabetes tasks are also available.
+bundles and three ten-predictor bundles.
 
 ## Eligible respondents in both predictor sets
 

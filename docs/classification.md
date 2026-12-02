@@ -1,9 +1,8 @@
 # Stage 3: classification tasks and teammate interface
 
-The functional audit supersedes legacy output locations. Current bundles are under
-data/verification/nhanes_final_a/classification and data/verification/nhis_final_a/classification.
-Use list_tasks()/load_task_by_id() to resolve the reviewed task configs. See
-[the verification report](verification_report.md) for current validation evidence.
+The [release guide](prediction_questions.md) documents all 108 registered tasks.
+Use `list_tasks()` to find their configured paths and `load_task_set()` to load
+a collection by diagnosis, release or predictor set.
 
 Stage 3 creates separate, auditable tasks from the validated Stage 2 tables. It
 does not fit preprocessing, calculate research meta-features, or train classifiers.
@@ -18,25 +17,10 @@ eligibility rules, explicitly selected predictors, exclusion reasons, and split 
 All paths resolve against the TOML location. `validate-task` validates the definition
 without reading data; construction also validates inputs and their checksums.
 
-| Task | Target and population | Mapping | Invalid responses |
-|---|---|---|---|
-| nhanes_2017_2018_diabetes | DIQ010, adults aged 20+ at screening | 1 (yes) -> 1; 2 (no) -> 0 | 3 borderline, 7 refused, 9 unknown, and missing excluded |
-| nhis_2024_diabetes | DIBEV_A, Sample Adult 18+, HHSTAT_A=1, RECTYPE=10, SRVY_YR=2024 | 1 (yes) -> 1; 2 (no) -> 0 | 7 refused, 8 not ascertained, 9 unknown, and missing excluded |
-
-NHANES asks about ever having been told of diabetes by a health professional. The
-pregnancy-exclusion wording applies to women aged 20+; the public DIQ010 universe
-starts at age 1. Restricting this task to 20+ also matches the adult education and
-several comorbidity question universes. It is an explicit project restriction, not
-the original survey population. See [CDC DIQ_J documentation](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/DIQ_J.htm#DIQ010).
-
-NHIS asks about ever being told of diabetes by a health professional, with a fill
-excluding gestational diabetes and prediabetes. Its public-use codebook page 113
-defines DIBEV_A and its Sample Adult universe. The cached PDF and SAS formats were
-cross-checked; the PDF page was also rendered and visually inspected. See the
-[2024 CDC documentation page](https://www.cdc.gov/nchs/nhis/documentation/2024-nhis.html)
-and [Sample Adult codebook](https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Dataset_Documentation/NHIS/2024/adult-codebook.pdf).
-These definitions are similar but not equivalent. Respondents are never pooled.
-Proxy responses may be present; the label describes reported history, not confirmed disease.
+The 18 releases each have paired six- and ten-predictor tasks for diabetes,
+hypertension and asthma. Eligibility starts at age 20. The task maps an explicit
+yes to 1 and no to 0. The release guide documents response exclusions, wording
+differences and the handling of borderline diabetes.
 
 The selected source manifest pins the standardized table, dictionary, missingness
 matrix and original Stage 1 table by SHA-256. Original target codes are copied from
@@ -49,52 +33,19 @@ error, not an automatic exclusion. Missing predictors never cause row exclusions
 
 ## Predictor review and scientific limits
 
-The configurations enumerate 47 NHANES and 42 NHIS predictors without a feature
-count cap. They cover reviewed demographics, socioeconomic context, comorbidities,
-and examination measures (NHANES) or reported behaviors (NHIS). Source metadata,
-semantic types, units, value labels, eligibility and documentation references are
-copied into each task. Every source column has a selection/exclusion decision.
+The six shared predictors and four additional predictors for each target
+are listed in the [release guide](prediction_questions.md). The extended tasks
+include the two other diagnosis histories. These interview responses may reflect
+conditions or consequences that occurred after the target diagnosis.
 
-Direct targets, target dependencies, identifiers, grouping fields, weights and
-design/administrative fields are prohibited in X. The whole NHANES diabetes module
-is excluded. NHIS diabetes treatment, diagnosis-age and type fields are excluded;
-prediabetes and gestational-history fields are also conservatively excluded.
-`features.risk_evidence` distinguishes documented leakage, suspected leakage,
-representation issues and redundant representations. The default exclusion reason
-means a field has not been selected after initial review; it does not assert that
-every omitted field leaks the target. Exact target copies are rejected, and exact
-equivalent predictor pairs are reported without dropping them. No correlation,
-mutual-information or predictive-performance feature selection is performed.
-
-Glycemic laboratory measures and diabetes-management advice are excluded as
-suspected diagnostic/treatment proxies. One of each redundant race, cholesterol-unit,
-BMI-category, food-security and activity recode is selected where applicable.
-BMI plus height/weight and repeated blood-pressure readings remain because they
-are distinct documented measurements/derivations, not exact duplicate columns.
-Full feature lists and explicit exclusions are in TOML and the bundle metadata.
-
-Comorbidities and current behaviors/measurements may follow diagnosis. This is a
-cross-sectional history-classification prototype: it must not be reused for
-prospective prediction without a separate temporal and availability review.
-Undocumented indirect leakage cannot be ruled out automatically. Survey subsampling,
-nonresponse and questionnaire skips still affect missingness.
-
-The audited Stage 1 reader now verifies canonical numeric zero bytes rather than
-rounding tiny values. Newly regenerated tables contain corrected zeros; historical
-artifacts remain unchanged. Initial predictor exclusions are retained as an explicitly
-historical selection decision, not evidence that the corrected source is still broken.
-An optional features.reject_tiny_numeric restriction is available for reviewed
-source-quality policies; the default preserves legitimate small measurements.
-
-NHIS AGEP_A and SLPHOURS_A are now reviewed discrete fields. Age retains the 85+ top
-code; sleep retains survey rounding and the code 1 for less than one hour. NHANES
-age remains top-coded at 80. Original source codes remain available in Stage 1.
-Some NHIS recodes incorporate CDC's upstream processing/imputation; no additional
-imputation is done here. Categorical values retain Stage 2 codes and dtypes.
+Identifiers, known grouping fields, survey weights, design variables, the target
+and its direct dependencies stay outside X. Each task records predictor types,
+missingness and column-level selection decisions. Each predictor retains its
+reviewed Stage 2 representation. Learned preprocessing belongs inside training folds.
 
 ## Partitions and relationships
 
-Both tasks request a 20% test split with seed 42. Rows are sorted by stable
+The registered tasks request a 20% test split with seed 42. Rows are sorted by stable
 observation IDs before splitting. IDs use `source_group_id:respondent_id`; string
 IDs retain leading zeros. For an unrelated frame without IDs, the generic builder
 requires an input checksum and uses `source_group_id:checksum:row:position`.
@@ -122,28 +73,14 @@ no feasible candidate causes an actionable error. Classes with fewer than two
 observations fail; no unstratified fallback, balancing, oversampling or undersampling
 is used. Every class must occur in each partition.
 
-One pair of NHIS observations has identical selected predictor profiles, triggering
-grouped splitting. The result is 6,521 test rows rather than exactly 6,520. NHANES has
-no identical full profiles. Saved groups and assignments are validated on reload.
-Public identifiers cannot identify every related NHANES household member. PSU and
-strata are retained but are not assumed to be household identifiers; the current
-split is not a design-based or geographic generalization evaluation.
-
-Source-group IDs are `nhanes_2017_2018` and `nhis_2024`. Future tasks from the same
-source release must reuse the corresponding group ID for meta-model evaluation.
-Different target IDs do not establish statistical independence, and two releases
-cannot establish broad classifier-selection generalization. Further cycles may
-also have related sampling structure requiring broader grouping.
-
-Survey weights and design variables live in `observations`, never X. The prototype
-splits and counts are unweighted. NHANES examination predictors require appropriate
-MEC/design review before population inference; fasting weights are preserved but
-fasting glucose predictors are excluded. NHIS weights remain original strings.
-No population prevalence estimates are claimed.
+Each release shares one source-group ID across its diagnoses and predictor sets.
+Keep NHIS 2019 and 2020 together in meta-level evaluation because some adults
+were reinterviewed. Survey weights and design variables remain outside X.
+All reported counts are unweighted.
 
 ## Storage and interface
 
-Each `data/classification/<dataset_id>/` bundle contains:
+Each registered task bundle contains:
 
 - `X.parquet`, `y.parquet`: predictors and integer target labels.
 - `splits.parquet`, `groups.parquet`: stable observation membership and groups.
@@ -161,14 +98,14 @@ use a new output root for reproduction or a new task version/ID for scientific c
 Avoid concurrent writes to the same destination. A failed multi-task run may leave
 earlier fully validated bundles, but never publishes a partial task as complete.
 
-`data/classification/inventory.json` has one record per task, with source, target,
+The `task-inventory` command writes one record per requested task, with source, target,
 counts/proportions, predictor missingness, semantic-type counts and split sizes.
 These are descriptive QC summaries, not the Stage 4 extraction engine.
 
 ```python
 from survey_ml.classification import load_task_by_id
 
-task = load_task_by_id("nhanes_2017_2018_diabetes")
+task = load_task_by_id("nhanes_2017_2018_diabetes_core6")
 X, y = task.X, task.y
 feature_types, metadata = task.feature_types, task.metadata
 groups, splits = task.groups, task.splits
@@ -190,14 +127,14 @@ Run these from the project root in PowerShell (the editable install is unchanged
 
 ```powershell
 .\.venv\Scripts\survey-ml.exe list-tasks
-.\.venv\Scripts\survey-ml.exe validate-task --config configs/classification/nhanes_2017_2018_diabetes.toml
-.\.venv\Scripts\survey-ml.exe build-task --config configs/classification/nhanes_2017_2018_diabetes.toml
+.\.venv\Scripts\survey-ml.exe validate-task --config configs/classification/nhanes_2017_2018_diabetes_core6.toml
+.\.venv\Scripts\survey-ml.exe build-task --config configs/classification/nhanes_2017_2018_diabetes_core6.toml
 # Equivalent single-task command: run classification --config <task.toml>
 .\.venv\Scripts\survey-ml.exe build-tasks --config-dir configs/classification
-.\.venv\Scripts\survey-ml.exe task-summary --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes
-.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes
-.\.venv\Scripts\survey-ml.exe inspect-task --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes
-.\.venv\Scripts\survey-ml.exe task-inventory --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes --output outputs/task_inventory.json
+.\.venv\Scripts\survey-ml.exe task-summary --task-dir data/core6/nhanes_2017_2018/classification/nhanes_2017_2018_diabetes_core6
+.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/core6/nhis_2024/classification/nhis_2024_diabetes_core6
+.\.venv\Scripts\survey-ml.exe inspect-task --task-dir data/core6/nhis_2024/classification/nhis_2024_diabetes_core6
+.\.venv\Scripts\survey-ml.exe task-inventory --task-dir data/core6/nhanes_2017_2018/classification/nhanes_2017_2018_diabetes_core6 --task-dir data/core6/nhis_2024/classification/nhis_2024_diabetes_core6 --output outputs/task_inventory.json
 .\.venv\Scripts\python.exe examples/inspect_classification.py
 .\.venv\Scripts\python.exe -m pytest --run-integration
 ```
@@ -234,14 +171,6 @@ uses the existing Stage 2 manifest schema. The audit added a minimal local tabul
 provider to demonstrate this path through the public CLI; no repository-specific
 adapter, plugin framework or additional target rule was added.
 
-## Candidate tasks left pending
-
-| Candidate | Available evidence | Remaining work |
-|---|---|---|
-| Asthma history | NHANES MCQ010: ever told, age 1+; NHIS ASEV_A: ever told, adults 18+; yes/no codes 1/2 | Choose populations; exclude current-asthma, attack, emergency-care and onset-age follow-ups; assess relationship to diabetes task |
-| Coronary disease history | NHANES MCQ160C: age 20+; NHIS CHDEV_A: adults 18+; yes/no codes 1/2 | Distinguish CHD from angina, heart attack, heart failure and stroke; review follow-ups/related-label predictors |
-| Hypertension | NHIS HYPEV_A: adults 18+, code 1 includes respondents taking medication; BPX measurements exist in NHANES but the BPQ diagnosis component was not ingested | Resolve self-report versus measured definitions; handle repeated measurements and zero-decoding issue; do not equate the sources |
-
-Candidate evidence is from the cached official [NHANES MCQ_J dictionary](https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2017/DataFiles/MCQ_J.htm)
-and NHIS codebook pages 34, 41 and 45. These candidates were not constructed:
-each needs its own predictor/leakage review. No additional downloads or cycles are required for the two completed tasks.
+Coronary disease history is a predictor in the current collection. Defining it
+as a new target would require its own eligibility and leakage review, including
+removing the coronary disease question from the predictors.

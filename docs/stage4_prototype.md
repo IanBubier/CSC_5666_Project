@@ -52,8 +52,8 @@ The winner label is the classifier with higher fold-validation ROC-AUC. Exact ti
 are not assigned a fabricated winner. When both classifiers win at least one fold,
 a standardized, regularized logistic regression is fitted to the fold-level
 meta-feature records. Its saved predictions are in-sample wiring evidence only:
-fold rows within the same task are correlated and the two source groups cannot
-support a generalization claim.
+fold rows within the same task are correlated. Evaluating selector generalization
+requires holding out entire source groups.
 
 The saved 20% test partition is never used to compute descriptors or select a
 classifier. The output records each pre-specified base classifier's test scores for

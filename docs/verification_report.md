@@ -1,5 +1,8 @@
 # End-to-end functional verification: Stages 0-3
 
+**Historical report.** The diabetes bundles used in this run have been retired.
+See the [current release guide](prediction_questions.md) for available tasks and reproduction instructions.
+
 The pipeline is ready for teammates to consume the two **configured, cross-sectional
 classification tasks**, subject to the scientific qualifications below. The audit
 started from clean commit `420c7a5`, independently reran the baseline, corrected

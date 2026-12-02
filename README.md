@@ -9,7 +9,7 @@ selector. It does not establish whether meta-features improve classifier selecti
 The current collection has **54 six-predictor datasets and 54 paired ten-predictor datasets**. Each of 11 NHANES cycles
 and seven NHIS years contributes both predictor sets for diabetes, hypertension and
 asthma diagnosis history among adults aged 20 or older. Each dataset belongs to a
-single release. Four earlier diabetes tasks are also available. See the
+single release, giving 108 registered tasks in total. See the
 [dataset guide and release counts](docs/prediction_questions.md) and the
 [verification report for the original workflow](docs/verification_report.md).
 
@@ -31,6 +31,7 @@ load a completed task; you do not need to rerun ingestion.
 |---|---|
 | Install and run the project | [Set up your environment](#set-up-your-environment) |
 | Use the prepared datasets in Python | [Load a task through the Python API](#load-a-task-through-the-python-api) |
+| Load several datasets in one Python call | [Load a set of tasks](#load-a-set-of-tasks) |
 | Build all releases for one diagnosis | [Find and inspect the current datasets](#find-and-inspect-the-current-datasets) |
 | Use the ten-predictor datasets | [Compare predictor sets](#compare-predictor-sets) |
 | Rebuild datasets from raw files | [Run the complete preparation workflow](#run-the-complete-preparation-workflow) |
@@ -135,8 +136,43 @@ You can also run the existing aggregate-only example:
 
 ```powershell
 .\.venv\Scripts\python.exe examples/inspect_classification.py
-.\.venv\Scripts\python.exe examples/inspect_classification.py --dataset-id nhis_2024_diabetes
+.\.venv\Scripts\python.exe examples/inspect_classification.py --dataset-id nhis_2024_diabetes_core6
 ```
+
+### Load a set of tasks
+
+`load_task_set()` returns a dictionary keyed by dataset ID. For example, load
+all 18 six-predictor asthma tasks and access the training data for each release:
+
+```python
+from survey_ml.classification import load_task_set
+
+tasks = load_task_set(question="asthma", predictor_set="core6")
+for dataset_id, task in tasks.items():
+    X_train, y_train = task.partition("train")
+    print(dataset_id, X_train.shape)
+```
+
+Combine any of `question`, `survey`, `release`, and `predictor_set` to select a
+collection. For example, `load_task_set(question="diabetes", survey="nhis",
+release="2024")` loads the six- and ten-predictor pair. NHANES release labels
+use hyphens, such as `"2017-2018"`. With no filters the call loads all 108
+reviewed tasks into memory. Each task keeps its own respondents, columns and
+splits.
+
+For a custom set, pass the IDs of the tasks you want in the desired order. By default the API locates each bundle through its
+configuration. For a shared copy or completed question batch, pass the directory
+containing the task folders as `root`:
+
+```python
+tasks = load_task_set(
+    ["nhis_2023_asthma_core6", "nhis_2024_asthma_core6"],
+    root="data/question_batches/asthma_demo/classification",
+)
+```
+
+All selected bundles must be available and pass the task loader's checks.
+A missing or damaged bundle raises `TaskError` for the call.
 
 ## Run the complete preparation workflow
 
@@ -162,8 +198,7 @@ each file at its listed project-relative path and check its SHA-256 digest.
 For either survey, select `configs/classification/<release>_<question>_core6.toml`.
 For the ten-predictor version, use both `configs/<release>_extended10.toml` and
 `configs/classification/<release>_<question>_extended10.toml` with the same raw files.
-These survey configs apply the extended harmonization rules. The four earlier
-diabetes tasks use their own configurations and feature lists.
+These survey configs apply the extended harmonization rules.
 
 ### Run all three stages
 
@@ -194,8 +229,8 @@ from survey_ml.workflow import run_pipeline
 from survey_ml.classification import load_task
 
 report, report_path = run_pipeline(
-    Path("configs/nhanes_2017_2018.toml"),
-    Path("configs/classification/nhanes_2017_2018_diabetes.toml"),
+    Path("configs/nhanes_2017_2018_core6.toml"),
+    Path("configs/classification/nhanes_2017_2018_diabetes_core6.toml"),
     Path("data/reproductions/nhanes_python_run1"),
 )
 task = load_task(report["stages"]["classification"])
@@ -223,10 +258,10 @@ output and matching manifest; Stage 3 requires the configured Stage 2 artifacts.
 For a fresh end-to-end run, the commands above manage those dependencies for you.
 
 ```powershell
-.\.venv\Scripts\survey-ml.exe validate-config --config configs/nhanes_2017_2018.toml
-.\.venv\Scripts\survey-ml.exe run ingestion --config configs/nhanes_2017_2018.toml
-.\.venv\Scripts\survey-ml.exe run harmonization --config configs/nhanes_2017_2018.toml
-.\.venv\Scripts\survey-ml.exe validate-task --config configs/classification/nhanes_2017_2018_diabetes.toml
+.\.venv\Scripts\survey-ml.exe validate-config --config configs/nhanes_2017_2018_core6.toml
+.\.venv\Scripts\survey-ml.exe run ingestion --config configs/nhanes_2017_2018_core6.toml
+.\.venv\Scripts\survey-ml.exe run harmonization --config configs/nhanes_2017_2018_core6.toml
+.\.venv\Scripts\survey-ml.exe validate-task --config configs/classification/nhanes_2017_2018_diabetes_core6.toml
 # A new classification destination is required before construction:
 .\.venv\Scripts\survey-ml.exe run classification --config <reviewed-task.toml>
 ```
@@ -234,8 +269,7 @@ For a fresh end-to-end run, the commands above manage those dependencies for you
 The survey templates now point at the audited outputs below. Direct Stage 1/2
 exports may replace their configured derived files after validation; task bundles
 and `run-pipeline` destinations never overwrite existing artifacts. Prefer the full
-workflow for separate reproducible runs. Legacy `data/harmonized`, `data/standardized`
-and `data/classification` artifacts remain unchanged as historical records.
+workflow for separate reproducible runs. Historical source tables are retained in `data/harmonized` and `data/standardized`.
 
 ## Python API reference
 
@@ -249,6 +283,7 @@ validation and provenance requirements.
 |---|---|---|
 | `survey_ml.workflow` | `run_pipeline(survey_path, task_path, output_dir)` | Runs Stages 1-3 into a new root; returns `(report, report_path)` |
 | `survey_ml.classification` | `list_tasks(config_dir="configs/classification")` | Lists configured IDs and artifact paths without loading datasets |
+| `survey_ml.classification` | `load_task_set(dataset_ids=None, *, question=None, survey=None, release=None, predictor_set=None, root=None, config_dir=..., matrix=...)` | Loads explicit IDs or a filtered release-matrix collection into a dictionary of validated tasks |
 | `survey_ml.classification` | `load_task_by_id(dataset_id, root=None, *, config_dir="configs/classification")` | Loads and validates a task using configuration or an explicit artifact parent directory |
 | `survey_ml.classification` | `load_task(directory)` | Loads and validates the task directory that directly contains `metadata.json` |
 | `survey_ml.classification` | `ClassificationTask` | Object containing X/y, types, splits, groups and audit/provenance metadata |
@@ -271,7 +306,7 @@ from survey_ml.classification import load_task, TaskError
 
 try:
     task = load_task(
-        "data/verification/nhis_final_a/classification/nhis_2024_diabetes"
+        "data/core6/nhis_2024/classification/nhis_2024_diabetes_core6"
     )
     task.validate()  # Loading already validates; useful again after in-memory edits.
 except TaskError as exc:
@@ -337,49 +372,12 @@ task = load_task_by_id("nhis_2024_asthma_core6",
 ```
 
 The [prediction-question inventory](docs/prediction_questions.md) lists the paired adult diabetes, hypertension and asthma tasks,
-including retained counts by release and instructions for reproducing a task. Load an ID such as
-`nhis_2024_asthma_core6` with the same Python API. The table below lists the
-four earlier diabetes bundles.
-
-| Dataset ID | Rows | Predictors | Current artifact root |
-|---|---:|---:|---|
-| nhanes_2017_2018_diabetes | 5,393 | 47 | data/verification/nhanes_final_a/classification |
-| nhis_2024_diabetes | 32,600 | 42 | data/verification/nhis_final_a/classification |
-| nhanes_2015_2016_diabetes | 5,585 | 2 | data/pilots/nhanes_2015_2016/classification |
-| nhis_2023_diabetes | 29,489 | 2 | data/pilots/nhis_2023_verified/classification |
-
-The targets describe reported diabetes diagnosis history, not clinical laboratory
-status or future disease. Predictors retain missing values and semantic types.
-Weights/design variables, identifiers, target audit, groups and splits are separate.
-
-The two additional release pilots use recorded age and sex. Their feature sets
-differ from the original 47- and 42-predictor tasks. NHANES 2015–2016 joins
-DEMO_I and DIQ_I by SEQN. All 9,971 demographics rows survive the join, including
-396 without a questionnaire match. The task audit excludes 4,252 for the age
-rule, 131 borderline responses and three unknown targets. NHIS 2023 starts with
-29,522 Sample Adult records and excludes 23 refusals and ten unknown targets.
-It retains 68 missing predictor values. All counts are unweighted.
-
-To rebuild with locally staged inputs, use the following commands from the project
-root. Choose fresh destination directories for subsequent runs.
-
-```powershell
-.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhanes_2015_2016.toml --task-config configs/classification/nhanes_2015_2016_diabetes.toml --output-dir data/reproductions/nhanes_2015_2016_01
-.\.venv\Scripts\survey-ml.exe run-pipeline --survey-config configs/nhis_2023.toml --task-config configs/classification/nhis_2023_diabetes.toml --output-dir data/reproductions/nhis_2023_01
-```
-
-On another machine, stage the inputs listed in the `acquisition` arrays of
-[the NHANES inventory](docs/inventories/nhanes_2015_2016.json) and
-[the NHIS inventory](docs/inventories/nhis_2023.json) under `data/raw`,
-using the listed relative paths and SHA-256 digests. The 2023 Sample Adult SAS
-documentation uses the configured Windows-1252 decoding. The source and task
-templates reference the completed pilot manifests for individual stage use.
-The full workflow binds each stage to the new run's manifests automatically.
+including retained counts by release and instructions for reproducing a task. The counts are unweighted.
 
 ```powershell
 .\.venv\Scripts\survey-ml.exe list-tasks
-.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes
-.\.venv\Scripts\survey-ml.exe inspect-task --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes
+.\.venv\Scripts\survey-ml.exe validate-task-data --task-dir data/core6/nhanes_2017_2018/classification/nhanes_2017_2018_diabetes_core6
+.\.venv\Scripts\survey-ml.exe inspect-task --task-dir data/core6/nhis_2024/classification/nhis_2024_diabetes_core6
 ```
 
 Each task folder contains `X.parquet`, `y.parquet`, `splits.parquet`,
@@ -390,8 +388,8 @@ of manually assembling these files.
 
 `list-tasks` lists configured tasks; it does not prove their files are present.
 For a six-predictor task, the configured bundle is
-`data/core6/<release>/classification/<dataset_id>/`. The four earlier tasks use
-the verification and pilot directories in the table above. A new workflow or
+`data/core6/<release>/classification/<dataset_id>/`. Ten-predictor bundles are under
+`data/extended10/<release>/paired/classification/<dataset_id>/`. A new workflow or
 question batch writes into its chosen output directory. Pass that run's
 `classification` directory as `root` to load its copy by ID.
 
@@ -425,26 +423,28 @@ keep paired versions together for meta-level evaluation. See the
 
 The Stage 4 prototype now benchmarks Random Forest and GaussianNB, calculates
 the documented information-theoretic descriptors on fold-training data, and can
-fit a logistic selector from the resulting fold-level records. The original
-demonstration below uses two diabetes tasks. You can supply other prepared bundles
+fit a logistic selector from the resulting fold-level records. The example below
+uses two current six-predictor diabetes tasks. You can supply other prepared bundles
 by repeating `--task-dir`. Selector predictions are evaluated on the same fold
 records used to fit the selector, regardless of how many releases you supply.
 
 With completed task bundles available locally, run it into a new output directory:
 
 ```powershell
-.\.venv\Scripts\survey-ml.exe run-prototype --task-dir data/verification/nhanes_final_a/classification/nhanes_2017_2018_diabetes --task-dir data/verification/nhis_final_a/classification/nhis_2024_diabetes --output-dir outputs/prototype_run1
+.\.venv\Scripts\survey-ml.exe run-prototype --task-dir data/core6/nhanes_2017_2018/classification/nhanes_2017_2018_diabetes_core6 --task-dir data/core6/nhis_2024/classification/nhis_2024_diabetes_core6 --output-dir outputs/prototype_run1
 ```
 
 It writes fold performance, fold-local meta-features, exact cross-validation
 assignments, test performance for both pre-specified base classifiers, and
 logistic-selector records when every fold has a unique ROC-AUC winner and both
 classifiers win at least once. Check `metadata.json` for the selector status and reason.
+In the verified run of this example, one classifier won every fold. Both classifiers'
+scores were saved, and the selector status was `not_fitted`.
 It never overwrites an existing result folder. Repeated respondent groups stay
 together within cross-validation. See [Stage 4 methodology](docs/stage4_prototype.md)
 for the corrected discretization and reproducibility contract. The
-[correction report](docs/stage4_corrections.md) records the passing tests and fresh
-two-survey run. Earlier numbers in [the historical results](docs/stage4_results.md)
+[correction report](docs/stage4_corrections.md) records a historical run using the
+retired task definitions. Earlier numbers in [the historical results](docs/stage4_results.md)
 predate these fixes and should not be used as the current descriptor results.
 
 Preparation, task loading and the prototype's result writers/evaluation are usable
