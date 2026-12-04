@@ -62,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     grouped_selector.add_argument("--output-dir", type=Path, required=True)
     grouped_selector.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), required=True)
     grouped_selector.add_argument("--feature-set", choices=("all", "hypothesis_core"), default="all")
+    grouped_selector.add_argument("--classifier-pair", choices=("rf_nb", "lr_nb"), default="rf_nb")
+    grouped_selector.add_argument("--additional-performance-dir", type=Path)
     extra_benchmark = commands.add_parser("benchmark-classifier", help="Benchmark one additional classifier over a task collection")
     extra_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
     extra_benchmark.add_argument("--output-dir", type=Path, required=True)
@@ -122,9 +124,11 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "evaluate-selector":
         from survey_ml.meta_selection.runner import run_grouped_evaluation
         try:
+            pairs = {"rf_nb": ("random_forest", "gaussian_nb"), "lr_nb": ("logistic_regression", "gaussian_nb")}
             print(json.dumps(run_grouped_evaluation(args.task_collection_dir, args.prototype_dir, args.output_dir,
                                                     selection_metric=args.selection_metric,
-                                                    feature_set=args.feature_set), indent=2))
+                                                    feature_set=args.feature_set, classifiers=pairs[args.classifier_pair],
+                                                    additional_performance_dir=args.additional_performance_dir), indent=2))
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Grouped selector evaluation: %s", exc)

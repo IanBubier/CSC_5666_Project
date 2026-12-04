@@ -122,7 +122,8 @@ def fit_logistic_selector(examples: pd.DataFrame) -> tuple[Pipeline, pd.DataFram
     return model, output
 
 
-def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *, selection_metric: str = "roc_auc") -> pd.DataFrame:
+def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *, selection_metric: str = "roc_auc",
+                        classifiers: tuple[str, str] = ("random_forest", "gaussian_nb")) -> pd.DataFrame:
     """Create one meta-example per task from inner-CV mean base-model scores."""
     if selection_metric not in SELECTION_METRICS:
         raise MetaSelectionError(f"Unknown selection metric: {selection_metric}")
@@ -136,7 +137,10 @@ def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *,
         raise MetaSelectionError("Task performance and descriptor rows must be unique")
     if set(performance.dataset_id) != set(descriptors.dataset_id):
         raise MetaSelectionError("Task performance and descriptor dataset IDs must match exactly")
-    expected = {"random_forest", "gaussian_nb"}
+    if len(classifiers) != 2 or len(set(classifiers)) != 2:
+        raise MetaSelectionError("Task selector requires exactly two distinct candidate classifiers")
+    expected = set(classifiers)
+    performance = performance.loc[performance.classifier.isin(expected)].copy()
     if any(set(group.classifier) != expected for _, group in performance.groupby("dataset_id")):
         raise MetaSelectionError("Every task requires exactly Random Forest and GaussianNB")
     joined = performance.merge(descriptors[["dataset_id", "source_group_id"]], on="dataset_id",
@@ -151,21 +155,24 @@ def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *,
     rows = []
     for dataset_id, group in performance.groupby("dataset_id", sort=True):
         values = group.set_index("classifier")[selection_metric]
-        if values["random_forest"] == values["gaussian_nb"]:
+        if values[classifiers[0]] == values[classifiers[1]]:
             raise SelectorUnavailable(f"{selection_metric} tie for task {dataset_id}; no winner label is defined")
         rows.append({"dataset_id": dataset_id,
-                     "winner": "random_forest" if values["random_forest"] > values["gaussian_nb"] else "gaussian_nb",
+                     "winner": classifiers[0] if values[classifiers[0]] > values[classifiers[1]] else classifiers[1],
                      "selection_metric": selection_metric,
-                     "selection_score_difference_random_forest_minus_gaussian_nb": values["random_forest"] - values["gaussian_nb"]})
+                     "selection_score_difference": values[classifiers[0]] - values[classifiers[1]]})
     return descriptors.merge(pd.DataFrame(rows), on="dataset_id", validate="one_to_one")
 
 
-def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEATURE_COLUMNS) -> tuple[pd.DataFrame, dict]:
+def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEATURE_COLUMNS,
+                             classifiers: tuple[str, str] = ("random_forest", "gaussian_nb")) -> tuple[pd.DataFrame, dict]:
     """Leave one complete source group out when evaluating the selector."""
     required = {"dataset_id", "source_group_id", "winner", *META_FEATURE_COLUMNS}
     if examples.empty or not required.issubset(examples) or examples.duplicated("dataset_id").any():
         raise MetaSelectionError("Task meta-examples must be nonempty, unique, and complete")
-    if examples.winner.isna().any() or not set(examples.winner).issubset({"random_forest", "gaussian_nb"}):
+    if len(classifiers) != 2 or len(set(classifiers)) != 2:
+        raise MetaSelectionError("Grouped selector requires exactly two distinct candidate classifiers")
+    if examples.winner.isna().any() or not set(examples.winner).issubset(set(classifiers)):
         raise MetaSelectionError("Task winner labels are invalid")
     if examples.source_group_id.isna().any() or examples.source_group_id.nunique() < 2:
         raise MetaSelectionError("Grouped selector evaluation needs at least two source groups")
@@ -188,13 +195,14 @@ def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEA
         output = test.copy()
         output["held_out_source_group_id"] = group
         output["selector_prediction"] = model.predict(test.loc[:, feature_columns])
-        output["selector_probability_random_forest"] = model.predict_proba(test.loc[:, feature_columns])[:, list(model.classes_).index("random_forest")]
+        output[f"selector_probability_{classifiers[0]}"] = model.predict_proba(test.loc[:, feature_columns])[:, list(model.classes_).index(classifiers[0])]
         rows.append(output)
     predictions = pd.concat(rows, ignore_index=True)
     summary = {
         "source_groups": len(groups),
         "tasks": len(predictions),
         "feature_columns": list(feature_columns),
+        "candidate_classifiers": list(classifiers),
         "selection_accuracy": float((predictions.winner == predictions.selector_prediction).mean()),
         "selection_balanced_accuracy": float(balanced_accuracy_score(predictions.winner, predictions.selector_prediction)),
     }

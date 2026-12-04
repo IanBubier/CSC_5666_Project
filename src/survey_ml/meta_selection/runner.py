@@ -58,7 +58,8 @@ def discover_task_directories(collection_dir) -> list[Path]:
 
 
 def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, selection_metric: str,
-                           feature_set: str = "all"):
+                           feature_set: str = "all", classifiers: tuple[str, str] = ("random_forest", "gaussian_nb"),
+                           additional_performance_dir=None):
     """Evaluate a selector on held-out source groups without refitting base models."""
     if selection_metric not in SELECTION_METRICS:
         raise ValueError(f"Unknown selection metric: {selection_metric}")
@@ -87,6 +88,10 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
         raise ValueError("Each task directory must identify a different task")
     performance = pd.read_parquet(prototype_dir / "fold_performance.parquet")
     test_performance = pd.read_parquet(prototype_dir / "test_performance.parquet")
+    if additional_performance_dir is not None:
+        additional_performance_dir = Path(additional_performance_dir).resolve()
+        performance = pd.concat([performance, pd.read_parquet(additional_performance_dir / "fold_performance.parquet")], ignore_index=True)
+        test_performance = pd.concat([test_performance, pd.read_parquet(additional_performance_dir / "test_performance.parquet")], ignore_index=True)
     expected_ids = {task.dataset_id for task in tasks}
     if set(performance.dataset_id) != expected_ids or set(test_performance.dataset_id) != expected_ids:
         raise ValueError("Stage 4 source artifacts do not match the requested task collection")
@@ -97,9 +102,9 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
         descriptors.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["source_group_id"],
                             "training_rows": len(X_train), **calculate(X_train, y_train, task.feature_types)})
     task_descriptors = pd.DataFrame(descriptors)
-    examples = build_task_examples(task_performance, task_descriptors, selection_metric=selection_metric)
+    examples = build_task_examples(task_performance, task_descriptors, selection_metric=selection_metric, classifiers=classifiers)
     environment = _environment()
-    predictions, summary = evaluate_by_source_group(examples, feature_columns=FEATURE_SETS[feature_set])
+    predictions, summary = evaluate_by_source_group(examples, feature_columns=FEATURE_SETS[feature_set], classifiers=classifiers)
     selected = test_performance.merge(predictions[["dataset_id", "source_group_id", "winner", "selector_prediction"]],
                                       on="dataset_id", validate="many_to_one")
     selected = selected.loc[selected.classifier.eq(selected.selector_prediction)].copy()
@@ -125,7 +130,8 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
         selected.to_parquet(stage / "selected_test_performance.parquet", index=False)
         write_json(stage / "metadata.json", {
             "schema_version": 1, "stage": 4, "artifact": "grouped_selector_evaluation",
-            "selection_metric": selection_metric, "feature_set": feature_set, "source_prototype_dir": str(prototype_dir),
+            "selection_metric": selection_metric, "feature_set": feature_set, "candidate_classifiers": list(classifiers),
+            "source_prototype_dir": str(prototype_dir), "additional_performance_dir": str(additional_performance_dir) if additional_performance_dir else None,
             "source_inputs": source_hashes, "inputs": inputs, "created_utc": datetime.now(timezone.utc).isoformat(),
             "summary": {**summary, "selected_test_metric_mean": float(selected[selection_metric].mean())},
             "configuration": {"task_label": "mean inner-CV metric on each task training partition",
