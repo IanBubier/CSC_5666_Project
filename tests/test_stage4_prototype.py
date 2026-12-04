@@ -4,7 +4,7 @@ import pytest
 
 from survey_ml.benchmarking import benchmark_task
 from survey_ml.classification.build import build_task
-from survey_ml.meta_selection import META_FEATURE_COLUMNS, build_examples, fit_logistic_selector
+from survey_ml.meta_selection import META_FEATURE_COLUMNS, build_examples, build_task_examples, evaluate_by_source_group, fit_logistic_selector
 from survey_ml.metafeatures import calculate
 
 
@@ -42,6 +42,9 @@ def test_requested_metafeatures_and_fold_benchmarks_use_training_partition():
     assert set(scores.classifier) == {"random_forest", "gaussian_nb"}
     assert scores.roc_auc.between(0, 1).all()
     assert set(features) >= set(META_FEATURE_COLUMNS)
+    logistic_scores, _ = benchmark_task(task, folds=4, seed=7, classifiers=("logistic_regression",))
+    assert set(logistic_scores.classifier) == {"logistic_regression"}
+    assert logistic_scores.roc_auc.between(0, 1).all()
 
 
 def test_logistic_selector_wires_valid_binary_examples():
@@ -72,6 +75,35 @@ def test_balanced_accuracy_can_define_selector_winners():
     examples = build_examples(performance, descriptors, selection_metric="balanced_accuracy")
     assert examples.set_index("dataset_id").winner.to_dict() == {"a": "gaussian_nb", "b": "random_forest"}
     assert set(examples.selection_metric) == {"balanced_accuracy"}
+
+
+def test_task_examples_and_source_group_evaluation_hold_out_complete_groups():
+    rows, descriptors = [], []
+    for group, winners in {"release_a": ("random_forest", "gaussian_nb"),
+                           "release_b": ("random_forest", "gaussian_nb"),
+                           "release_c": ("random_forest", "gaussian_nb")}.items():
+        for index, winner in enumerate(winners):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index) for name in META_FEATURE_COLUMNS}})
+            for classifier in ("random_forest", "gaussian_nb"):
+                rows.append({"dataset_id": dataset_id, "source_group_id": group, "classifier": classifier,
+                             "balanced_accuracy": .8 if classifier == winner else .6})
+    examples = build_task_examples(pd.DataFrame(rows), pd.DataFrame(descriptors), selection_metric="balanced_accuracy")
+    predictions, summary = evaluate_by_source_group(examples)
+    assert len(predictions) == len(examples) == 6
+    assert set(predictions.held_out_source_group_id) == {"release_a", "release_b", "release_c"}
+    assert summary["source_groups"] == 3 and summary["tasks"] == 6
+
+
+def test_grouped_evaluation_reports_one_class_training_as_infeasible():
+    rows = []
+    for group, winner in (("release_a", "random_forest"), ("release_b", "gaussian_nb"), ("release_c", "gaussian_nb")):
+        rows.append({"dataset_id": group, "source_group_id": group, "winner": winner,
+                     **{name: .1 for name in META_FEATURE_COLUMNS}})
+    from survey_ml.meta_selection.core import SelectorUnavailable
+    with pytest.raises(SelectorUnavailable, match="lacks both winner classes"):
+        evaluate_by_source_group(pd.DataFrame(rows))
 
 
 def test_quantile_ties_and_descriptors_are_invariant_to_row_order():

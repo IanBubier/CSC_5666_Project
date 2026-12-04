@@ -56,6 +56,11 @@ def main(argv: list[str] | None = None) -> int:
     selector.add_argument("--prototype-dir", type=Path, required=True)
     selector.add_argument("--output-dir", type=Path, required=True)
     selector.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), required=True)
+    grouped_selector = commands.add_parser("evaluate-selector", help="Evaluate a selector on held-out survey-release groups")
+    grouped_selector.add_argument("--task-collection-dir", type=Path, required=True)
+    grouped_selector.add_argument("--prototype-dir", type=Path, required=True)
+    grouped_selector.add_argument("--output-dir", type=Path, required=True)
+    grouped_selector.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), required=True)
     from survey_ml.classification.cli import COMMANDS, add_commands, execute
     add_commands(commands)
     workflow = commands.add_parser("run-pipeline", help="Run Stages 1-3 from local sources into a fresh directory")
@@ -106,6 +111,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Stage 4 selector rerun: %s", exc)
+            return 2
+    if args.command == "evaluate-selector":
+        from survey_ml.meta_selection.runner import run_grouped_evaluation
+        try:
+            print(json.dumps(run_grouped_evaluation(args.task_collection_dir, args.prototype_dir, args.output_dir,
+                                                    selection_metric=args.selection_metric), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Grouped selector evaluation: %s", exc)
             return 2
     if args.command in COMMANDS or (args.command == "run" and args.stage == "classification"):
         try:

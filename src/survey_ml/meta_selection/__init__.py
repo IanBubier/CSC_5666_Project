@@ -5,7 +5,10 @@ from survey_ml.meta_selection.core import (
     SELECTION_METRICS,
     MetaSelectionError,
     build_examples,
+    build_task_examples,
+    evaluate_by_source_group,
     fit_logistic_selector,
 )
 
-__all__ = ["META_FEATURE_COLUMNS", "SELECTION_METRICS", "MetaSelectionError", "build_examples", "fit_logistic_selector"]
+__all__ = ["META_FEATURE_COLUMNS", "SELECTION_METRICS", "MetaSelectionError", "build_examples", "build_task_examples",
+           "evaluate_by_source_group", "fit_logistic_selector"]

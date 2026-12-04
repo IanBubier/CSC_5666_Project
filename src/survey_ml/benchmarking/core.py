@@ -7,6 +7,7 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, balanced_accuracy_score, roc_auc_score
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.naive_bayes import GaussianNB
@@ -52,6 +53,11 @@ def _estimator(name: str, X: pd.DataFrame, feature_types: dict[str, str], seed: 
         return Pipeline([
             ("preprocess", _preprocessor(X, feature_types, scale=True)),
             ("model", GaussianNB()),
+        ])
+    if name == "logistic_regression":
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=True)),
+            ("model", LogisticRegression(random_state=seed, max_iter=1000, class_weight="balanced")),
         ])
     raise BenchmarkError(f"Unknown classifier: {name}")
 
@@ -118,7 +124,8 @@ def _fold_plan(task, X, y, folds, seed):
     return plan, assignments
 
 
-def benchmark_task(task, *, folds: int = 5, seed: int = 42, return_assignments: bool = False):
+def benchmark_task(task, *, folds: int = 5, seed: int = 42,
+                   classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb"), return_assignments: bool = False):
     """Cross-validate RF and GaussianNB inside a task's saved training partition.
 
     Returns performance and descriptor DataFrames. With return_assignments=True,
@@ -130,6 +137,8 @@ def benchmark_task(task, *, folds: int = 5, seed: int = 42, return_assignments: 
     _require_binary(y)
     validate_feature_types(X, task.feature_types)
     plan, assignments = _fold_plan(task, X, y, folds, seed)
+    if not classifiers or len(set(classifiers)) != len(classifiers):
+        raise BenchmarkError("Specify one or more distinct classifiers")
     performances, descriptors = [], []
     for fold, (fit_positions, validation_positions) in enumerate(plan, start=1):
         X_fit, X_validation = X.iloc[fit_positions], X.iloc[validation_positions]
@@ -137,7 +146,7 @@ def benchmark_task(task, *, folds: int = 5, seed: int = 42, return_assignments: 
         meta = calculate(X_fit, y_fit, task.feature_types)
         descriptors.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["definition"]["source"]["source_group_id"],
                             "fold": fold, "training_rows": len(X_fit), "validation_rows": len(X_validation), **meta})
-        for name in ("random_forest", "gaussian_nb"):
+        for name in classifiers:
             estimator = _estimator(name, X_fit, task.feature_types, seed + fold)
             estimator.fit(X_fit, y_fit)
             performances.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["definition"]["source"]["source_group_id"],
