@@ -1,0 +1,27 @@
+# Stage 4 candidate configurations
+
+The next benchmark expansion compares a small set of prespecified model
+configurations. Each configuration is a candidate lower-level model for the
+meta-selector; it is not an unrestricted search for the best score.
+
+| Candidate family/configuration | Hypothesis tested |
+|---|---|
+| GaussianNB: default smoothing | A simple generative conditional-independence baseline is sufficient when class-conditional marginal structure dominates. |
+| GaussianNB: stronger smoothing | More regularization helps when class-conditional variance estimates are unstable or noisy. |
+| Logistic Regression: stronger L2 regularization | Linear/additive signal is present, but shrinking noisy coefficients helps. |
+| Logistic Regression: weaker L2 regularization | Linear/additive signal is present and retaining more independent effects helps. |
+| Random Forest: shallow/regularized trees | A limited number of nonlinearities or interactions helps without fitting highly variable trees. |
+| Random Forest: default/deeper trees | More complex interaction structure helps. |
+| XGBoost: shallow boosted trees | Sequentially boosted, low-order nonlinear effects improve on additive or bagged-tree alternatives. |
+
+The initial concrete settings are GaussianNB `var_smoothing=1e-7`; Logistic
+Regression `C=0.1`; Random Forest `max_depth=6`, `min_samples_leaf=5`; and
+XGBoost `n_estimators=200`, `max_depth=3`, `learning_rate=0.05`, `subsample=0.8`,
+and `colsample_bytree=0.8`. Existing default configurations remain separate
+candidates and are never overwritten.
+
+All configurations must be compared inside each task's training partition. The
+meta-selector uses only task-training descriptors and inner-CV configuration
+winners. Whole `source_group_id` survey releases remain held out for its outer
+evaluation. ROC-AUC, average precision and balanced accuracy are separate outcomes;
+no metric is selected after observing which one yields more diverse winners.

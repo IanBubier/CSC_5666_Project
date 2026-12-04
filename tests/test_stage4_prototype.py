@@ -47,6 +47,19 @@ def test_requested_metafeatures_and_fold_benchmarks_use_training_partition():
     assert logistic_scores.roc_auc.between(0, 1).all()
 
 
+@pytest.mark.parametrize("classifier", [
+    "gaussian_nb_smoothed",
+    "logistic_regression_strong_l2",
+    "random_forest_shallow",
+    "xgboost_shallow",
+])
+def test_candidate_configurations_fit_synthetic_task(classifier):
+    """Each documented candidate must work through the fold-safe benchmark path."""
+    scores, _ = benchmark_task(_task(), folds=4, seed=7, classifiers=(classifier,))
+    assert set(scores.classifier) == {classifier}
+    assert scores.roc_auc.between(0, 1).all()
+
+
 def test_logistic_selector_wires_valid_binary_examples():
     descriptors = pd.DataFrame([{"dataset_id": "a", "source_group_id": "a", "fold": 1, **{name: float(i) for i, name in enumerate(META_FEATURE_COLUMNS)}},
                                 {"dataset_id": "b", "source_group_id": "b", "fold": 1, **{name: float(i + 1) for i, name in enumerate(META_FEATURE_COLUMNS)}}])

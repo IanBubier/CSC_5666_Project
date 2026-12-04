@@ -20,6 +20,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "coverage>=7,<8"]
+models = ["xgboost>=2,<4"]
 
 [project.scripts]
 survey-ml = "survey_ml.cli:main"

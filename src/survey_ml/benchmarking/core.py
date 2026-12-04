@@ -54,10 +54,37 @@ def _estimator(name: str, X: pd.DataFrame, feature_types: dict[str, str], seed: 
             ("preprocess", _preprocessor(X, feature_types, scale=True)),
             ("model", GaussianNB()),
         ])
+    if name == "gaussian_nb_smoothed":
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=True)),
+            ("model", GaussianNB(var_smoothing=1e-7)),
+        ])
     if name == "logistic_regression":
         return Pipeline([
             ("preprocess", _preprocessor(X, feature_types, scale=True)),
             ("model", LogisticRegression(random_state=seed, max_iter=1000, class_weight="balanced")),
+        ])
+    if name == "logistic_regression_strong_l2":
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=True)),
+            ("model", LogisticRegression(C=0.1, random_state=seed, max_iter=1000, class_weight="balanced")),
+        ])
+    if name == "random_forest_shallow":
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=False)),
+            ("model", RandomForestClassifier(n_estimators=200, max_depth=6, min_samples_leaf=5,
+                                               class_weight="balanced", random_state=seed, n_jobs=1)),
+        ])
+    if name == "xgboost_shallow":
+        try:
+            from xgboost import XGBClassifier
+        except ImportError as exc:
+            raise BenchmarkError("xgboost_shallow requires the optional models dependency") from exc
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=False)),
+            ("model", XGBClassifier(n_estimators=200, max_depth=3, learning_rate=0.05,
+                                     subsample=0.8, colsample_bytree=0.8, objective="binary:logistic",
+                                     eval_metric="logloss", random_state=seed, n_jobs=1)),
         ])
     raise BenchmarkError(f"Unknown classifier: {name}")
 
