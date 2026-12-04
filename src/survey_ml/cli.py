@@ -57,6 +57,13 @@ def main(argv: list[str] | None = None) -> int:
     workflow.add_argument("--survey-config", type=Path, required=True)
     workflow.add_argument("--task-config", type=Path, required=True)
     workflow.add_argument("--output-dir", type=Path, required=True)
+    release_workflow = commands.add_parser(
+        "run-release-pipeline",
+        help="Run Stages 1-2 once, then build multiple tasks for one survey release",
+    )
+    release_workflow.add_argument("--survey-config", type=Path, required=True)
+    release_workflow.add_argument("--task-config", type=Path, action="append", required=True)
+    release_workflow.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     logging.basicConfig(level=args.log_level, format="%(levelname)s %(name)s: %(message)s")
     if args.command == "run-pipeline":
@@ -67,6 +74,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Workflow: %s", exc)
+            return 2
+    if args.command == "run-release-pipeline":
+        from survey_ml.workflow import run_release_pipeline
+        try:
+            _, path = run_release_pipeline(args.survey_config, args.task_config, args.output_dir)
+            print(f"Release workflow verified: {path}")
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Release workflow: %s", exc)
             return 2
     if args.command == "run-prototype":
         from survey_ml.prototype import run

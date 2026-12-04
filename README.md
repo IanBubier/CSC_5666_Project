@@ -216,6 +216,19 @@ DataFrame edits or choosing the newest manifest heuristically. Each destination 
 `configs/`, and `workflow.json`. Repeat with new directories to verify reproducibility.
 Generated configs make the individual stage calls reviewable and repeatable.
 
+When several prediction questions use the same survey release and predictor set,
+prepare that release once and pass each reviewed task definition to
+`run-release-pipeline`. It binds every task to the fresh Stage 1 and Stage 2
+artifacts created in that output directory; it does not rely on dated manifests in
+the task templates.
+
+```powershell
+.\.venv\Scripts\survey-ml.exe run-release-pipeline --survey-config configs/nhanes_1999_2000_core6.toml --task-config configs/classification/nhanes_1999_2000_diabetes_core6.toml --task-config configs/classification/nhanes_1999_2000_hypertension_core6.toml --task-config configs/classification/nhanes_1999_2000_asthma_core6.toml --output-dir data/reproductions/nhanes_1999_2000_core6_all_targets
+```
+
+Use a new output directory for every run. The resulting `workflow.json` contains a
+`task_bundles` mapping from each dataset ID to its saved classification bundle.
+
 ### Prepare and load a dataset from Python
 
 `survey_ml.workflow.run_pipeline()` is the preparation API used by the
