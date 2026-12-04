@@ -61,6 +61,13 @@ def main(argv: list[str] | None = None) -> int:
     grouped_selector.add_argument("--prototype-dir", type=Path, required=True)
     grouped_selector.add_argument("--output-dir", type=Path, required=True)
     grouped_selector.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), required=True)
+    grouped_selector.add_argument("--feature-set", choices=("all", "hypothesis_core"), default="all")
+    extra_benchmark = commands.add_parser("benchmark-classifier", help="Benchmark one additional classifier over a task collection")
+    extra_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
+    extra_benchmark.add_argument("--output-dir", type=Path, required=True)
+    extra_benchmark.add_argument("--classifier", choices=("logistic_regression",), required=True)
+    extra_benchmark.add_argument("--folds", type=int, default=5)
+    extra_benchmark.add_argument("--seed", type=int, default=42)
     from survey_ml.classification.cli import COMMANDS, add_commands, execute
     add_commands(commands)
     workflow = commands.add_parser("run-pipeline", help="Run Stages 1-3 from local sources into a fresh directory")
@@ -116,10 +123,20 @@ def main(argv: list[str] | None = None) -> int:
         from survey_ml.meta_selection.runner import run_grouped_evaluation
         try:
             print(json.dumps(run_grouped_evaluation(args.task_collection_dir, args.prototype_dir, args.output_dir,
-                                                    selection_metric=args.selection_metric), indent=2))
+                                                    selection_metric=args.selection_metric,
+                                                    feature_set=args.feature_set), indent=2))
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Grouped selector evaluation: %s", exc)
+            return 2
+    if args.command == "benchmark-classifier":
+        from survey_ml.benchmarking.runner import run_classifier_collection
+        try:
+            print(json.dumps(run_classifier_collection(args.task_collection_dir, args.output_dir,
+                                                       classifier=args.classifier, folds=args.folds, seed=args.seed), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Additional classifier benchmark: %s", exc)
             return 2
     if args.command in COMMANDS or (args.command == "run" and args.stage == "classification"):
         try:

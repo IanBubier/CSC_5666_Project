@@ -15,7 +15,7 @@ import pandas as pd
 from survey_ml.classification import load_task
 from survey_ml.ingestion.io import sha256, write_json
 from survey_ml.metafeatures import calculate
-from survey_ml.meta_selection import SELECTION_METRICS, build_task_examples, evaluate_by_source_group
+from survey_ml.meta_selection import FEATURE_SETS, SELECTION_METRICS, build_task_examples, evaluate_by_source_group
 
 
 def _bundle_hashes(directory: Path) -> dict[str, str]:
@@ -57,10 +57,13 @@ def discover_task_directories(collection_dir) -> list[Path]:
     return paths
 
 
-def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, selection_metric: str):
+def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, selection_metric: str,
+                           feature_set: str = "all"):
     """Evaluate a selector on held-out source groups without refitting base models."""
     if selection_metric not in SELECTION_METRICS:
         raise ValueError(f"Unknown selection metric: {selection_metric}")
+    if feature_set not in FEATURE_SETS:
+        raise ValueError(f"Unknown meta-feature set: {feature_set}")
     output_dir = Path(output_dir)
     if output_dir.exists():
         raise ValueError(f"Grouped selector output already exists: {output_dir}; choose a new directory")
@@ -96,7 +99,7 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
     task_descriptors = pd.DataFrame(descriptors)
     examples = build_task_examples(task_performance, task_descriptors, selection_metric=selection_metric)
     environment = _environment()
-    predictions, summary = evaluate_by_source_group(examples)
+    predictions, summary = evaluate_by_source_group(examples, feature_columns=FEATURE_SETS[feature_set])
     selected = test_performance.merge(predictions[["dataset_id", "source_group_id", "winner", "selector_prediction"]],
                                       on="dataset_id", validate="many_to_one")
     selected = selected.loc[selected.classifier.eq(selected.selector_prediction)].copy()
@@ -122,7 +125,7 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
         selected.to_parquet(stage / "selected_test_performance.parquet", index=False)
         write_json(stage / "metadata.json", {
             "schema_version": 1, "stage": 4, "artifact": "grouped_selector_evaluation",
-            "selection_metric": selection_metric, "source_prototype_dir": str(prototype_dir),
+            "selection_metric": selection_metric, "feature_set": feature_set, "source_prototype_dir": str(prototype_dir),
             "source_inputs": source_hashes, "inputs": inputs, "created_utc": datetime.now(timezone.utc).isoformat(),
             "summary": {**summary, "selected_test_metric_mean": float(selected[selection_metric].mean())},
             "configuration": {"task_label": "mean inner-CV metric on each task training partition",

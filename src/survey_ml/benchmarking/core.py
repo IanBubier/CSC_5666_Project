@@ -125,7 +125,8 @@ def _fold_plan(task, X, y, folds, seed):
 
 
 def benchmark_task(task, *, folds: int = 5, seed: int = 42,
-                   classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb"), return_assignments: bool = False):
+                   classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb"),
+                   calculate_metafeatures: bool = True, return_assignments: bool = False):
     """Cross-validate RF and GaussianNB inside a task's saved training partition.
 
     Returns performance and descriptor DataFrames. With return_assignments=True,
@@ -143,9 +144,10 @@ def benchmark_task(task, *, folds: int = 5, seed: int = 42,
     for fold, (fit_positions, validation_positions) in enumerate(plan, start=1):
         X_fit, X_validation = X.iloc[fit_positions], X.iloc[validation_positions]
         y_fit, y_validation = y.iloc[fit_positions], y.iloc[validation_positions]
-        meta = calculate(X_fit, y_fit, task.feature_types)
-        descriptors.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["definition"]["source"]["source_group_id"],
-                            "fold": fold, "training_rows": len(X_fit), "validation_rows": len(X_validation), **meta})
+        if calculate_metafeatures:
+            meta = calculate(X_fit, y_fit, task.feature_types)
+            descriptors.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["definition"]["source"]["source_group_id"],
+                                "fold": fold, "training_rows": len(X_fit), "validation_rows": len(X_validation), **meta})
         for name in classifiers:
             estimator = _estimator(name, X_fit, task.feature_types, seed + fold)
             estimator.fit(X_fit, y_fit)

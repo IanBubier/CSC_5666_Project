@@ -25,6 +25,13 @@ META_FEATURE_COLUMNS = (
     "mean_feature_entropy_bits", "mean_class_conditional_js_divergence_bits",
 )
 SELECTION_METRICS = ("roc_auc", "balanced_accuracy")
+HYPOTHESIS_FEATURE_COLUMNS = (
+    "mean_feature_target_mi_bits",
+    "mean_conditional_feature_target_mi_bits",
+    "target_entropy_bits",
+    "mean_class_conditional_js_divergence_bits",
+)
+FEATURE_SETS = {"all": META_FEATURE_COLUMNS, "hypothesis_core": HYPOTHESIS_FEATURE_COLUMNS}
 
 
 def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *, selection_metric: str = "roc_auc") -> pd.DataFrame:
@@ -153,7 +160,7 @@ def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *,
     return descriptors.merge(pd.DataFrame(rows), on="dataset_id", validate="one_to_one")
 
 
-def evaluate_by_source_group(examples: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
+def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEATURE_COLUMNS) -> tuple[pd.DataFrame, dict]:
     """Leave one complete source group out when evaluating the selector."""
     required = {"dataset_id", "source_group_id", "winner", *META_FEATURE_COLUMNS}
     if examples.empty or not required.issubset(examples) or examples.duplicated("dataset_id").any():
@@ -162,6 +169,9 @@ def evaluate_by_source_group(examples: pd.DataFrame) -> tuple[pd.DataFrame, dict
         raise MetaSelectionError("Task winner labels are invalid")
     if examples.source_group_id.isna().any() or examples.source_group_id.nunique() < 2:
         raise MetaSelectionError("Grouped selector evaluation needs at least two source groups")
+    feature_columns = tuple(feature_columns)
+    if not feature_columns or not set(feature_columns).issubset(META_FEATURE_COLUMNS):
+        raise MetaSelectionError("Grouped selector feature columns must be a nonempty subset of meta-features")
     groups = sorted(examples.source_group_id.astype(str).unique())
     infeasible = [group for group in groups if examples.loc[examples.source_group_id.astype(str) != group, "winner"].nunique() != 2]
     if infeasible:
@@ -174,16 +184,17 @@ def evaluate_by_source_group(examples: pd.DataFrame) -> tuple[pd.DataFrame, dict
             ("scale", StandardScaler()),
             ("model", LogisticRegression(random_state=42, max_iter=1000, class_weight="balanced")),
         ])
-        model.fit(train.loc[:, META_FEATURE_COLUMNS], train.winner)
+        model.fit(train.loc[:, feature_columns], train.winner)
         output = test.copy()
         output["held_out_source_group_id"] = group
-        output["selector_prediction"] = model.predict(test.loc[:, META_FEATURE_COLUMNS])
-        output["selector_probability_random_forest"] = model.predict_proba(test.loc[:, META_FEATURE_COLUMNS])[:, list(model.classes_).index("random_forest")]
+        output["selector_prediction"] = model.predict(test.loc[:, feature_columns])
+        output["selector_probability_random_forest"] = model.predict_proba(test.loc[:, feature_columns])[:, list(model.classes_).index("random_forest")]
         rows.append(output)
     predictions = pd.concat(rows, ignore_index=True)
     summary = {
         "source_groups": len(groups),
         "tasks": len(predictions),
+        "feature_columns": list(feature_columns),
         "selection_accuracy": float((predictions.winner == predictions.selector_prediction).mean()),
         "selection_balanced_accuracy": float(balanced_accuracy_score(predictions.winner, predictions.selector_prediction)),
     }
