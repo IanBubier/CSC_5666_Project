@@ -16,7 +16,7 @@ from survey_ml.benchmarking import benchmark_task, evaluate_test
 from survey_ml.benchmarking.core import _estimator, NUMERIC_TYPES
 from survey_ml.classification import load_task
 from survey_ml.ingestion.io import sha256, write_json
-from survey_ml.meta_selection import build_examples, fit_logistic_selector
+from survey_ml.meta_selection import SELECTION_METRICS, build_examples, fit_logistic_selector
 from survey_ml.meta_selection.core import SelectorUnavailable
 
 
@@ -68,7 +68,7 @@ def _settings(task, seed):
     }
 
 
-def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
+def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42, selection_metric: str = "roc_auc"):
     """Write an immutable RF/GaussianNB/meta-logistic prototype report.
 
     The logistic selector is fitted only when fold-level examples contain both
@@ -77,6 +77,8 @@ def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
     output_dir = Path(output_dir)
     if output_dir.exists():
         raise ValueError(f"Prototype output already exists: {output_dir}; choose a new directory")
+    if selection_metric not in SELECTION_METRICS:
+        raise ValueError(f"Unknown selection metric: {selection_metric}")
     directories = [Path(path).resolve() for path in task_directories]
     if not directories:
         raise ValueError("At least one classification task directory is required")
@@ -98,7 +100,7 @@ def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
     examples = None
     selector_rows = None
     try:
-        examples = build_examples(performance, feature_rows)
+        examples = build_examples(performance, feature_rows, selection_metric=selection_metric)
         _, selector_rows = fit_logistic_selector(examples)
         selector_status["status"] = "fitted_in_sample_prototype_only"
         selector_status["reason"] = "Fold-level rows within a task are correlated; this is not a generalization estimate."
@@ -123,12 +125,12 @@ def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
         if selector_rows is not None:
             selector_rows.to_parquet(stage / "selector_in_sample.parquet", index=False)
         write_json(stage / "metadata.json", {"schema_version": 3, "stage": 4, "prototype": True, "folds": folds, "seed": seed,
-            "base_classifiers": ["random_forest", "gaussian_nb"], "selection_metric": "roc_auc",
+            "base_classifiers": ["random_forest", "gaussian_nb"], "selection_metric": selection_metric,
             "selector": selector_status, "task_ids": [task.dataset_id for task in tasks],
             **environment, "created_utc": datetime.now(timezone.utc).isoformat(), "inputs": inputs,
             "configuration": {
                 "folds": folds, "seed": seed, "fold_estimator_seed": "seed + fold (1-based)",
-                "test_estimator_seed": seed, "selection_metric": "roc_auc",
+                "test_estimator_seed": seed, "selection_metric": selection_metric,
                 "positive_class_policy": "Larger encoded label (classifier.classes_[1]); both probability metrics use its binary indicator",
                 "split_policy": "StratifiedGroupKFold for repeated groups, otherwise StratifiedKFold; shuffle=True",
                 "metafeatures": {"implementation": "observed_quantiles_v2", "continuous_bins": 10,
@@ -142,5 +144,74 @@ def run(task_directories, output_dir, *, folds: int = 5, seed: int = 42):
             "limitations": ["Meta-features and base-model validation use only each task's saved training partition.",
                             "Saved test scores are descriptive base-model results; they do not evaluate the selector.",
                             "Selector predictions are in-sample; generalization requires evaluation on held-out source groups."]})
+        stage.replace(output_dir)
+    return json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))
+
+
+def rerun_selector(prototype_dir, output_dir, *, selection_metric: str = "roc_auc"):
+    """Fit a selector from immutable Stage 4 benchmark artifacts without refitting base models."""
+    if selection_metric not in SELECTION_METRICS:
+        raise ValueError(f"Unknown selection metric: {selection_metric}")
+    prototype_dir, output_dir = Path(prototype_dir).resolve(), Path(output_dir)
+    if output_dir.exists():
+        raise ValueError(f"Selector output already exists: {output_dir}; choose a new directory")
+    source_metadata_path = prototype_dir / "metadata.json"
+    try:
+        source_metadata = json.loads(source_metadata_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Cannot read Stage 4 metadata: {source_metadata_path}") from exc
+    if source_metadata.get("stage") != 4:
+        raise ValueError("Selector rerun requires Stage 4 prototype artifacts")
+    required = ("fold_performance.parquet", "fold_metafeatures.parquet")
+    expected = source_metadata.get("files", {})
+    input_hashes = {"metadata.json": sha256(source_metadata_path)}
+    for name in required:
+        path = prototype_dir / name
+        if not path.exists() or expected.get(name) != sha256(path):
+            raise ValueError(f"Stage 4 input checksum mismatch: {name}")
+        input_hashes[name] = sha256(path)
+    performance = pd.read_parquet(prototype_dir / "fold_performance.parquet")
+    descriptors = pd.read_parquet(prototype_dir / "fold_metafeatures.parquet")
+    environment = _environment()
+    selector_status = {"status": "not_fitted", "reason": None}
+    examples = build_examples(performance, descriptors, selection_metric=selection_metric)
+    selector_rows = None
+    try:
+        _, selector_rows = fit_logistic_selector(examples)
+        selector_status["status"] = "fitted_in_sample_prototype_only"
+        selector_status["reason"] = "Fold-level rows within a task are correlated; this is not a generalization estimate."
+    except SelectorUnavailable as exc:
+        selector_status["reason"] = str(exc)
+    for name, digest in input_hashes.items():
+        if sha256(prototype_dir / name) != digest:
+            raise ValueError("Stage 4 input changed during selector rerun; results were not saved")
+    if _environment()["source_sha256"] != environment["source_sha256"]:
+        raise ValueError("Program source changed during selector rerun; results were not saved")
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".selector-", dir=output_dir.parent) as temporary:
+        stage = Path(temporary) / output_dir.name
+        stage.mkdir()
+        examples.to_parquet(stage / "meta_examples.parquet", index=False)
+        if selector_rows is not None:
+            selector_rows.to_parquet(stage / "selector_in_sample.parquet", index=False)
+        write_json(stage / "metadata.json", {
+            "schema_version": 1,
+            "stage": 4,
+            "artifact": "selector_rerun",
+            "prototype": True,
+            "selection_metric": selection_metric,
+            "selector": selector_status,
+            "source_prototype_dir": str(prototype_dir),
+            "source_inputs": input_hashes,
+            "source_task_ids": source_metadata.get("task_ids"),
+            "created_utc": datetime.now(timezone.utc).isoformat(),
+            **environment,
+            "configuration": {"selector": {"model": "LogisticRegression", "scaler": "StandardScaler",
+                                               "random_state": 42, "max_iter": 1000, "class_weight": "balanced",
+                                               "C": 1.0, "solver": "lbfgs", "evaluation": "in_sample_only"}},
+            "files": {path.name: sha256(path) for path in sorted(stage.glob("*.parquet"))},
+            "limitations": ["Base-model scores and meta-features were reused from the referenced Stage 4 run.",
+                            "Selector predictions are in-sample; generalization requires evaluation on held-out source groups."],
+        })
         stage.replace(output_dir)
     return json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))

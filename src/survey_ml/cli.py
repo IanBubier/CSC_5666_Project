@@ -51,6 +51,11 @@ def main(argv: list[str] | None = None) -> int:
     prototype.add_argument("--output-dir", type=Path, required=True)
     prototype.add_argument("--folds", type=int, default=5)
     prototype.add_argument("--seed", type=int, default=42)
+    prototype.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), default="roc_auc")
+    selector = commands.add_parser("rerun-selector", help="Fit a selector from saved Stage 4 benchmark artifacts")
+    selector.add_argument("--prototype-dir", type=Path, required=True)
+    selector.add_argument("--output-dir", type=Path, required=True)
+    selector.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), required=True)
     from survey_ml.classification.cli import COMMANDS, add_commands, execute
     add_commands(commands)
     workflow = commands.add_parser("run-pipeline", help="Run Stages 1-3 from local sources into a fresh directory")
@@ -87,10 +92,20 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "run-prototype":
         from survey_ml.prototype import run
         try:
-            print(json.dumps(run(args.task_dir, args.output_dir, folds=args.folds, seed=args.seed), indent=2))
+            print(json.dumps(run(args.task_dir, args.output_dir, folds=args.folds, seed=args.seed,
+                                 selection_metric=args.selection_metric), indent=2))
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Stage 4 prototype: %s", exc)
+            return 2
+    if args.command == "rerun-selector":
+        from survey_ml.prototype import rerun_selector
+        try:
+            print(json.dumps(rerun_selector(args.prototype_dir, args.output_dir,
+                                            selection_metric=args.selection_metric), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Stage 4 selector rerun: %s", exc)
             return 2
     if args.command in COMMANDS or (args.command == "run" and args.stage == "classification"):
         try:

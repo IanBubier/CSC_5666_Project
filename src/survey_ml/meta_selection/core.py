@@ -23,17 +23,20 @@ META_FEATURE_COLUMNS = (
     "mean_conditional_feature_target_mi_bits", "target_entropy_bits",
     "mean_feature_entropy_bits", "mean_class_conditional_js_divergence_bits",
 )
+SELECTION_METRICS = ("roc_auc", "balanced_accuracy")
 
 
-def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame) -> pd.DataFrame:
-    """Label each task/fold with the ROC-AUC-winning base classifier.
+def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *, selection_metric: str = "roc_auc") -> pd.DataFrame:
+    """Label each task/fold with the selected-metric-winning base classifier.
 
     Exact ties are rejected: assigning a winner would fabricate a training label.
     """
+    if selection_metric not in SELECTION_METRICS:
+        raise MetaSelectionError(f"Unknown selection metric: {selection_metric}")
     keys = ["dataset_id", "fold"]
-    required = {*keys, "classifier", "roc_auc"}
+    required = {*keys, "classifier", selection_metric}
     if performance.empty or not required.issubset(performance):
-        raise MetaSelectionError("Performance rows lack a classifier ROC-AUC result")
+        raise MetaSelectionError(f"Performance rows lack a classifier {selection_metric} result")
     if descriptors.empty or not {*keys, *META_FEATURE_COLUMNS}.issubset(descriptors):
         raise MetaSelectionError("Descriptor rows lack task/fold keys or required meta-features")
     if performance[keys + ["classifier"]].isna().any().any() or descriptors[keys].isna().any().any():
@@ -45,7 +48,7 @@ def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame) -> pd.D
     if len(performance_keys.difference(descriptor_keys)) or len(descriptor_keys.difference(performance_keys)):
         raise MetaSelectionError("Performance and descriptor task/fold keys must match exactly; unmatched rows cannot be discarded")
     try:
-        scores = performance["roc_auc"].to_numpy(dtype=float)
+        scores = performance[selection_metric].to_numpy(dtype=float)
         features = descriptors[list(META_FEATURE_COLUMNS)].to_numpy(dtype=float)
     except (TypeError, ValueError) as exc:
         raise MetaSelectionError("Scores and meta-features must be numeric and finite") from exc
@@ -54,7 +57,7 @@ def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame) -> pd.D
     if not np.isfinite(features).all():
         raise MetaSelectionError("Meta-feature rows contain undefined or infinite values")
     performance = performance.copy()
-    performance["roc_auc"] = scores
+    performance[selection_metric] = scores
     if "source_group_id" in performance:
         if "source_group_id" not in descriptors:
             raise MetaSelectionError("Descriptors lack source_group_id for provenance matching")
@@ -70,14 +73,15 @@ def build_examples(performance: pd.DataFrame, descriptors: pd.DataFrame) -> pd.D
         raise MetaSelectionError("Every task/fold requires exactly Random Forest and GaussianNB")
     rows = []
     for (dataset_id, fold), group in performance.groupby(["dataset_id", "fold"], sort=True):
-        values = group.set_index("classifier")["roc_auc"]
+        values = group.set_index("classifier")[selection_metric]
         if set(values.index) != expected:
             raise MetaSelectionError("Every task/fold requires exactly Random Forest and GaussianNB")
         if values["random_forest"] == values["gaussian_nb"]:
-            raise SelectorUnavailable(f"ROC-AUC tie for {dataset_id} fold {fold}; no winner label is defined")
+            raise SelectorUnavailable(f"{selection_metric} tie for {dataset_id} fold {fold}; no winner label is defined")
         rows.append({"dataset_id": dataset_id, "fold": fold,
                      "winner": "random_forest" if values["random_forest"] > values["gaussian_nb"] else "gaussian_nb",
-                     "roc_auc_difference_random_forest_minus_gaussian_nb": values["random_forest"] - values["gaussian_nb"]})
+                     "selection_metric": selection_metric,
+                     "selection_score_difference_random_forest_minus_gaussian_nb": values["random_forest"] - values["gaussian_nb"]})
     examples = descriptors.merge(pd.DataFrame(rows), on=["dataset_id", "fold"], validate="one_to_one")
     if examples[list(META_FEATURE_COLUMNS)].isna().any().any():
         raise MetaSelectionError("Meta-feature rows contain undefined values")

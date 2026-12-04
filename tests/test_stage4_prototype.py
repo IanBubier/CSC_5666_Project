@@ -58,6 +58,22 @@ def test_logistic_selector_wires_valid_binary_examples():
     assert set(result.selector_prediction_in_sample) <= {"random_forest", "gaussian_nb"}
 
 
+def test_balanced_accuracy_can_define_selector_winners():
+    descriptors = pd.DataFrame([{"dataset_id": "a", "source_group_id": "a", "fold": 1,
+                                 **{name: float(i) for i, name in enumerate(META_FEATURE_COLUMNS)}},
+                                {"dataset_id": "b", "source_group_id": "b", "fold": 1,
+                                 **{name: float(i + 1) for i, name in enumerate(META_FEATURE_COLUMNS)}}])
+    performance = pd.DataFrame([
+        {"dataset_id": "a", "fold": 1, "classifier": "random_forest", "roc_auc": .8, "balanced_accuracy": .6},
+        {"dataset_id": "a", "fold": 1, "classifier": "gaussian_nb", "roc_auc": .7, "balanced_accuracy": .7},
+        {"dataset_id": "b", "fold": 1, "classifier": "random_forest", "roc_auc": .6, "balanced_accuracy": .8},
+        {"dataset_id": "b", "fold": 1, "classifier": "gaussian_nb", "roc_auc": .7, "balanced_accuracy": .7},
+    ])
+    examples = build_examples(performance, descriptors, selection_metric="balanced_accuracy")
+    assert examples.set_index("dataset_id").winner.to_dict() == {"a": "gaussian_nb", "b": "random_forest"}
+    assert set(examples.selection_metric) == {"balanced_accuracy"}
+
+
 def test_quantile_ties_and_descriptors_are_invariant_to_row_order():
     from survey_ml.metafeatures.core import _discretize
 
@@ -190,7 +206,7 @@ def test_prototype_cli_and_api_preserve_inputs_and_record_reproducibility(tmp_pa
     import sys
     from survey_ml.classification.storage import save_task
     from survey_ml.ingestion.io import sha256
-    from survey_ml.prototype import run
+    from survey_ml.prototype import rerun_selector, run
 
     task = _grouped_task()
     bundle = save_task(task, tmp_path / task.dataset_id)
@@ -216,6 +232,12 @@ def test_prototype_cli_and_api_preserve_inputs_and_record_reproducibility(tmp_pa
         assert sha256(first / name) == report["files"][name]
         pd.testing.assert_frame_equal(pd.read_parquet(first / name), pd.read_parquet(second / name))
     assert json.loads((second / "metadata.json").read_text())["git_revision"] == report["git_revision"]
+    selector = tmp_path / "balanced_selector"
+    selector_report = rerun_selector(first, selector, selection_metric="balanced_accuracy")
+    assert selector_report["artifact"] == "selector_rerun"
+    assert selector_report["selection_metric"] == "balanced_accuracy"
+    assert selector_report["source_inputs"]["fold_performance.parquet"] == report["files"]["fold_performance.parquet"]
+    assert len(pd.read_parquet(selector / "meta_examples.parquet")) == 3
     with pytest.raises(ValueError, match="already exists"):
         run([bundle], first, folds=3)
 

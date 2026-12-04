@@ -55,6 +55,15 @@ meta-feature records. Its saved predictions are in-sample wiring evidence only:
 fold rows within the same task are correlated. Evaluating selector generalization
 requires holding out entire source groups.
 
+ROC-AUC is the default winner rule. `balanced_accuracy` is available as an
+explicit alternate rule when the research question concerns equal sensitivity and
+specificity at the classifiers' configured decision thresholds. It is not a
+replacement for the ROC-AUC experiment merely because it changes the winner-label
+distribution. `rerun-selector` can create a separately versioned selector artifact
+from checksum-verified saved Stage 4 performance and meta-feature tables without
+refitting the base classifiers; its metadata records the selected metric and source
+artifact hashes.
+
 The saved 20% test partition is never used to compute descriptors or select a
 classifier. The output records each pre-specified base classifier's test scores for
 descriptive comparison only; it does not evaluate the selector.
