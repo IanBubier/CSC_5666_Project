@@ -83,30 +83,46 @@ Logistic Regression, but its balanced accuracy is much lower at the default
 0.5 decision threshold. This pattern suggests that it can order cases usefully
 without its default probability scale/threshold producing an equally useful
 sensitivity-specificity trade-off. It should not be described simply as a worse
-model. The appropriate next test is to select a threshold using only inner
-training folds, then evaluate that fixed choice on the saved test partition.
+model. A fold-safe threshold analysis selected each threshold without the labels
+of the fold being scored, then selected a final threshold from all training
+out-of-fold probabilities before evaluating the saved test partition. Its mean
+threshold was 0.204 (range 0.075–0.426). The mean saved-test balanced accuracy
+rose from 0.5663 at the default threshold to 0.6623 after threshold selection;
+the corresponding inner-CV values were 0.5681 and 0.6599. Thus most of the
+earlier balanced-accuracy gap was a decision-rule/calibration issue, not poor
+case ranking. The tuned XGBoost balanced accuracy is close to shallow RF
+(0.6628) and Logistic Regression (0.6647).
 
 ## Task-level meta-feature leads
 
 For each task, one descriptor vector was calculated from its full saved training
-partition. The following are Spearman correlations between a descriptor and the
-**inner-CV performance difference** between two configurations. They are not
-independent hypothesis tests and do not establish that a descriptor causes a
-model's advantage; task target, release, predictor set, and shared respondents
-are confounded here.
+partition. For each candidate, the outcome was its mean inner-CV ROC-AUC minus
+Logistic Regression's mean inner-CV ROC-AUC. We report rank correlations after
+adjusting for target family and predictor-set size. The 95% intervals are from
+1,000 bootstrap resamples of complete `source_group_id` survey releases, so
+related tasks are never resampled as independent observations. These are still
+descriptive associations, not causal effects or formal significance tests.
 
-| Configuration contrast and outcome | Most notable descriptor associations | Reading to investigate, not a conclusion |
-|---|---|---|
-| Shallow RF minus Logistic Regression, ROC-AUC | mean feature entropy: +0.247; class-conditional JS divergence: +0.185 | The shallow forest's ranking advantage is somewhat larger for tasks with more varied features or greater univariate class-distribution separation. |
-| Shallow RF minus Logistic Regression, balanced accuracy | conditional pairwise feature MI given target: +0.235; pairwise feature MI: +0.213 | Predictor dependence has a modest positive association with the forest's hard-decision advantage, which is compatible with trees using combined feature patterns. |
-| XGBoost minus Logistic Regression, ROC-AUC | conditional pairwise feature MI given target: -0.383; pairwise feature MI: -0.336; class-conditional JS divergence: +0.334 | The dependence directions are opposite the simplest “more dependence favors boosting” story, so that story is not supported by this first analysis. |
-| Logistic Regression minus GaussianNB, ROC-AUC | class-conditional JS divergence: -0.468; conditional feature-target MI: -0.350 | The Logistic Regression advantage is smaller on tasks high on these descriptors; this is a lead for examining target and survey-release confounding, not evidence that GaussianNB is preferred there. |
+| Candidate minus LR ROC-AUC | Meta-feature | Adjusted rank association | 95% group-bootstrap interval | Interpretation to investigate |
+|---|---|---:|---:|---|
+| Shallow RF | Mean feature entropy | +0.366 | [+0.239, +0.458] | The shallow forest's relative ranking advantage is larger when predictors have more varied distributions. This is compatible with broad nonlinear splits being useful in heterogeneous feature spaces. |
+| Shallow RF | Mean conditional feature MI given target | +0.178 | [+0.009, +0.350] | Conditional feature dependence has a smaller positive association with the forest's relative advantage, consistent with some value in combined feature patterns. |
+| XGBoost | Mean conditional feature-target MI | -0.335 | [-0.524, -0.074] | The boosted model's relative ranking advantage is larger when this incremental-information descriptor is lower. This contradicts a simple "more conditional information favors boosting" hypothesis. |
+| XGBoost | Mean pairwise feature MI | -0.324 | [-0.508, -0.101] | Greater raw feature dependence is associated with less XGBoost advantage relative to LR in this task collection, also contradicting the simplest interaction story. |
+| GaussianNB | Mean conditional feature MI given target | +0.534 | [+0.334, +0.663] | GaussianNB's relative ranking deficit is smaller as this descriptor increases. This counterintuitive pattern merits target/release-specific inspection rather than a claim that dependence favors NB. |
+| GaussianNB | Mean pairwise feature MI | +0.415 | [+0.218, +0.551] | The same caution applies: it is an observed conditional association, not evidence that GaussianNB's independence approximation is improved by dependence. |
 
-The task-level inner-CV comparisons are diverse enough to motivate this follow-up:
-Logistic Regression beats GaussianNB on ROC-AUC in 86 of 108 tasks; shallow RF
-beats Logistic Regression in 51 of 108 ROC-AUC comparisons and in 58 of 108
-balanced-accuracy comparisons; XGBoost beats Logistic Regression in 57 of 108
-ROC-AUC comparisons, but in none of the balanced-accuracy comparisons using its
+The remaining descriptors have weaker or less stable associations in these
+contrasts. In particular, the results do not support a universal rule that high
+mutual information or feature dependence selects one tree model. That mixed
+pattern explains why the current eight-descriptor selector does not reliably
+outperform the strongest fixed model.
+
+The task-level competition remains genuinely diverse: Logistic Regression beats
+GaussianNB on ROC-AUC in 86 of 108 tasks; shallow RF beats Logistic Regression
+in 51 of 108 ROC-AUC comparisons; and XGBoost beats Logistic Regression in 57
+of 108. After fold-safe threshold selection, XGBoost beats Logistic Regression
+on inner-CV balanced accuracy in 49 of 108 tasks, rather than zero with the
 default threshold.
 
 ## Four-candidate, release-held-out selector check
@@ -162,3 +178,5 @@ The generated result tables are local and excluded from Git:
 - `data/reproductions/stage4_lr_strong_l2_20261204/`
 - `data/reproductions/stage4_rf_shallow_20261204/`
 - `data/reproductions/stage4_xgboost_shallow_20261204/`
+- `data/reproductions/stage4_xgboost_threshold_20261205/`
+- `data/reproductions/stage4_meta_associations_roc_auc_20261205/`
