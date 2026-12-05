@@ -96,3 +96,11 @@ per task from its training partition, determine its winner with inner
 cross-validation, and hold out complete `source_group_id` release groups when
 evaluating the selector. That prevents related tasks from the same release from
 appearing in both meta-training and meta-testing.
+
+## Controlled configuration expansion
+
+The follow-up comparison adds controlled configuration variants, a base-level
+Logistic Regression, and shallow XGBoost. The focused interpretation is in
+[the classifier-characteristics report](stage4_classifier_characteristics.md).
+It distinguishes evidence about base classifier behavior from evidence about a
+future meta-classifier and documents the new generated artifact locations.

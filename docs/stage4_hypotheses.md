@@ -49,3 +49,9 @@ report variation across held-out release groups. Adding a regularized base-level
 logistic regression provides a useful third comparison: a discriminative linear
 additive model versus GaussianNB's generative independence approximation and
 Random Forest's nonlinear ensemble.
+
+The controlled follow-up with Logistic Regression, regularized Random Forest,
+and XGBoost is documented in the
+[classifier-characteristics report](stage4_classifier_characteristics.md). Its
+main purpose is to refine these hypotheses about base classifiers, not to claim
+that the current logistic meta-selector has been validated.
