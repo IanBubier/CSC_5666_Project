@@ -74,6 +74,12 @@ def main(argv: list[str] | None = None) -> int:
                                                             "xgboost_shallow"), required=True)
     extra_benchmark.add_argument("--folds", type=int, default=5)
     extra_benchmark.add_argument("--seed", type=int, default=42)
+    threshold_benchmark = commands.add_parser("benchmark-threshold", help="Evaluate fold-safe probability threshold selection for one classifier")
+    threshold_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
+    threshold_benchmark.add_argument("--output-dir", type=Path, required=True)
+    threshold_benchmark.add_argument("--classifier", choices=("xgboost_shallow",), required=True)
+    threshold_benchmark.add_argument("--folds", type=int, default=5)
+    threshold_benchmark.add_argument("--seed", type=int, default=42)
     from survey_ml.classification.cli import COMMANDS, add_commands, execute
     add_commands(commands)
     workflow = commands.add_parser("run-pipeline", help="Run Stages 1-3 from local sources into a fresh directory")
@@ -149,6 +155,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Additional classifier benchmark: %s", exc)
+            return 2
+    if args.command == "benchmark-threshold":
+        from survey_ml.benchmarking.runner import run_threshold_collection
+        try:
+            print(json.dumps(run_threshold_collection(args.task_collection_dir, args.output_dir,
+                                                       classifier=args.classifier, folds=args.folds, seed=args.seed), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Threshold benchmark: %s", exc)
             return 2
     if args.command in COMMANDS or (args.command == "run" and args.stage == "classification"):
         try:

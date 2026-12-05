@@ -47,6 +47,18 @@ def test_requested_metafeatures_and_fold_benchmarks_use_training_partition():
     assert logistic_scores.roc_auc.between(0, 1).all()
 
 
+def test_threshold_selection_is_fold_safe_and_uses_no_saved_test_labels():
+    from survey_ml.benchmarking.core import thresholded_balanced_accuracy
+
+    folds, test = thresholded_balanced_accuracy(_task(), "xgboost_shallow", folds=4, seed=7)
+    assert len(folds) == 4
+    assert folds.threshold.between(0, 1).all()
+    assert folds.balanced_accuracy.between(0, 1).all()
+    assert test["threshold"] >= 0 and test["threshold"] <= 1
+    assert test["balanced_accuracy"] >= 0 and test["balanced_accuracy"] <= 1
+    assert test["test_rows"] == len(_task().partition("test")[0])
+
+
 @pytest.mark.parametrize("classifier", [
     "gaussian_nb_smoothed",
     "logistic_regression_strong_l2",

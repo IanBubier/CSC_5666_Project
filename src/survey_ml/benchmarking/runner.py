@@ -9,7 +9,7 @@ import tempfile
 
 import pandas as pd
 
-from survey_ml.benchmarking.core import _estimator, benchmark_task, evaluate_test
+from survey_ml.benchmarking.core import _estimator, benchmark_task, evaluate_test, thresholded_balanced_accuracy
 from survey_ml.classification import load_task
 from survey_ml.ingestion.io import sha256, write_json
 from survey_ml.prototype import _bundle_hashes, _environment
@@ -70,6 +70,53 @@ def run_classifier_collection(task_collection_dir, output_dir, *, classifier: st
             "files": {path.name: sha256(path) for path in sorted(stage.glob("*.parquet"))},
             "limitations": ["This artifact benchmarks one additional base classifier.",
                             "It does not retrain or alter prior RF/GaussianNB artifacts."],
+        })
+        stage.replace(output_dir)
+    return json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))
+
+
+def run_threshold_collection(task_collection_dir, output_dir, *, classifier: str, folds: int = 5, seed: int = 42):
+    """Evaluate cross-fitted balanced-accuracy threshold selection across tasks."""
+    output_dir = Path(output_dir)
+    if output_dir.exists():
+        raise ValueError(f"Threshold benchmark output already exists: {output_dir}; choose a new directory")
+    directories = discover_task_directories(task_collection_dir)
+    inputs = [{"path": str(path), "files": _bundle_hashes(path)} for path in directories]
+    tasks = [load_task(path) for path in directories]
+    if len({task.dataset_id for task in tasks}) != len(tasks):
+        raise ValueError("Each task directory must identify a different task")
+    _estimator(classifier, tasks[0].X, tasks[0].feature_types, seed)
+    environment = _environment()
+    folds_out, tests = [], []
+    for task in tasks:
+        fold_scores, test_score = thresholded_balanced_accuracy(task, classifier, folds=folds, seed=seed)
+        folds_out.append(fold_scores)
+        tests.append(test_score)
+    fold_performance = pd.concat(folds_out, ignore_index=True)
+    test_performance = pd.DataFrame(tests)
+    for record, task, path in zip(inputs, tasks, directories):
+        if _bundle_hashes(path) != record["files"]:
+            raise ValueError("An input task bundle changed during threshold benchmarking; results were not saved")
+        record.update(dataset_id=task.dataset_id, source_group_id=task.metadata["source_group_id"])
+    if _environment()["source_sha256"] != environment["source_sha256"]:
+        raise ValueError("Program source changed during threshold benchmarking; results were not saved")
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".threshold-benchmark-", dir=output_dir.parent) as temporary:
+        stage = Path(temporary) / output_dir.name
+        stage.mkdir()
+        fold_performance.to_parquet(stage / "fold_threshold_performance.parquet", index=False)
+        test_performance.to_parquet(stage / "test_threshold_performance.parquet", index=False)
+        write_json(stage / "metadata.json", {
+            "schema_version": 1, "stage": 4, "artifact": "threshold_benchmark",
+            "classifier": classifier, "folds": folds, "seed": seed, "inputs": inputs,
+            "created_utc": datetime.now(timezone.utc).isoformat(), **environment,
+            "configuration": {"threshold_selection": "maximize balanced accuracy on other out-of-fold training probabilities",
+                              "fold_evaluation": "threshold selected without that fold's labels",
+                              "test_evaluation": "threshold selected from all training out-of-fold probabilities",
+                              "fold_estimator_seed": "seed + fold (1-based)", "test_estimator_seed": seed},
+            "files": {path.name: sha256(path) for path in sorted(stage.glob("*.parquet"))},
+            "limitations": ["The saved test score evaluates a threshold selected without saved test labels.",
+                            "Probability predictions are not persisted because they are respondent-level records."],
         })
         stage.replace(output_dir)
     return json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))

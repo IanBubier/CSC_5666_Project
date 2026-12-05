@@ -8,7 +8,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score, balanced_accuracy_score, roc_auc_score
+from sklearn.metrics import average_precision_score, balanced_accuracy_score, roc_auc_score, roc_curve
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.naive_bayes import GaussianNB
 from sklearn.pipeline import Pipeline
@@ -195,3 +195,84 @@ def evaluate_test(task, classifier: str, *, seed: int = 42) -> dict:
     estimator.fit(X_train, y_train)
     return {"dataset_id": task.dataset_id, "classifier": classifier, "test_rows": len(X_test),
             **_binary_metrics(estimator, X_test, y_test)}
+
+
+def _balanced_accuracy_threshold(y, probabilities, positive_label):
+    """Choose a finite probability threshold maximizing balanced accuracy.
+
+    The scores must come from observations separate from those on which the
+    resulting threshold is evaluated. Ties favor a threshold nearest 0.5 so the
+    choice is deterministic without looking at later validation or test data.
+    """
+    target = y.eq(positive_label).to_numpy()
+    if target.min() == target.max():
+        raise BenchmarkError("Threshold selection needs both target classes")
+    false_positive_rate, true_positive_rate, thresholds = roc_curve(target, probabilities)
+    finite = np.isfinite(thresholds)
+    values = true_positive_rate[finite] - false_positive_rate[finite]
+    candidates = thresholds[finite]
+    best = values.max()
+    tied = candidates[np.isclose(values, best)]
+    return float(tied[np.argmin(np.abs(tied - 0.5))])
+
+
+def thresholded_balanced_accuracy(task, classifier: str, *, folds: int = 5, seed: int = 42):
+    """Cross-fit a balanced-accuracy threshold and evaluate it on saved test data.
+
+    Each validation-fold threshold is selected from out-of-fold probabilities in
+    the *other* folds. The final saved-test threshold uses all training OOF
+    probabilities; its test score is descriptive and never feeds threshold
+    selection. Returned individual probabilities are intentionally not persisted.
+    """
+    X_train, y_train = task.partition("train")
+    X_test, y_test = task.partition("test")
+    _require_binary(y_train)
+    _require_binary(y_test)
+    validate_feature_types(X_train, task.feature_types)
+    plan, _ = _fold_plan(task, X_train, y_train, folds, seed)
+    records = []
+    for fold, (fit_positions, validation_positions) in enumerate(plan, start=1):
+        X_fit, X_validation = X_train.iloc[fit_positions], X_train.iloc[validation_positions]
+        y_fit, y_validation = y_train.iloc[fit_positions], y_train.iloc[validation_positions]
+        estimator = _estimator(classifier, X_fit, task.feature_types, seed + fold)
+        estimator.fit(X_fit, y_fit)
+        positive_label = estimator.classes_[1]
+        if set(estimator.classes_) != set(y_train.unique()):
+            raise BenchmarkError("Cross-validation target classes differ from fitted classifier classes")
+        for observation_id, label, probability in zip(X_validation.index, y_validation, estimator.predict_proba(X_validation)[:, 1]):
+            records.append({"observation_id": observation_id, "fold": fold, "label": label,
+                            "positive_label": positive_label, "probability": probability})
+    oof = pd.DataFrame(records).set_index("observation_id").loc[X_train.index]
+    if oof.index.duplicated().any() or len(oof) != len(X_train):
+        raise BenchmarkError("Cross-validation did not produce exactly one probability per training observation")
+    if oof.positive_label.nunique() != 1:
+        raise BenchmarkError("Cross-validation folds disagree about the positive label")
+    positive_label = oof.positive_label.iloc[0]
+    negative_label = next(label for label in y_train.unique() if label != positive_label)
+    fold_rows = []
+    for fold in range(1, folds + 1):
+        validation = oof.loc[oof.fold.eq(fold)]
+        fitting = oof.loc[~oof.fold.eq(fold)]
+        threshold = _balanced_accuracy_threshold(fitting.label, fitting.probability, positive_label)
+        prediction = pd.Series(np.where(validation.probability >= threshold, positive_label, negative_label),
+                               index=validation.index)
+        default_prediction = pd.Series(np.where(validation.probability >= 0.5, positive_label, negative_label),
+                                       index=validation.index)
+        fold_rows.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["source_group_id"],
+                          "classifier": classifier, "fold": fold, "threshold": threshold,
+                          "validation_rows": len(validation),
+                          "balanced_accuracy": balanced_accuracy_score(validation.label, prediction),
+                          "default_threshold_balanced_accuracy": balanced_accuracy_score(validation.label, default_prediction)})
+    final_threshold = _balanced_accuracy_threshold(oof.label, oof.probability, positive_label)
+    final_model = _estimator(classifier, X_train, task.feature_types, seed)
+    final_model.fit(X_train, y_train)
+    probabilities = final_model.predict_proba(X_test)[:, 1]
+    prediction = pd.Series(np.where(probabilities >= final_threshold, positive_label, negative_label), index=y_test.index)
+    default_prediction = pd.Series(np.where(probabilities >= 0.5, positive_label, negative_label), index=y_test.index)
+    result = _binary_metrics(final_model, X_test, y_test)
+    result.update({"dataset_id": task.dataset_id, "classifier": classifier, "test_rows": len(X_test),
+                   "threshold": final_threshold,
+                   "default_threshold_balanced_accuracy": result["balanced_accuracy"],
+                   "balanced_accuracy": balanced_accuracy_score(y_test, prediction),
+                   "default_threshold_recomputed_balanced_accuracy": balanced_accuracy_score(y_test, default_prediction)})
+    return pd.DataFrame(fold_rows), result
