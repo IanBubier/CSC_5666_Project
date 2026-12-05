@@ -59,7 +59,8 @@ def discover_task_directories(collection_dir) -> list[Path]:
 
 def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, selection_metric: str,
                            feature_set: str = "all", classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb"),
-                           additional_performance_dir=None, additional_performance_dirs=None):
+                           additional_performance_dir=None, additional_performance_dirs=None,
+                           descriptor_artifact_dir=None):
     """Evaluate a selector on held-out source groups without refitting base models."""
     if selection_metric not in SELECTION_METRICS:
         raise ValueError(f"Unknown selection metric: {selection_metric}")
@@ -112,12 +113,37 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
     if set(performance.dataset_id) != expected_ids or set(test_performance.dataset_id) != expected_ids:
         raise ValueError("Stage 4 source artifacts do not match the requested task collection")
     task_performance = performance.groupby(["dataset_id", "source_group_id", "classifier"], as_index=False)[selection_metric].mean()
-    descriptors = []
-    for task in tasks:
-        X_train, y_train = task.partition("train")
-        descriptors.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["source_group_id"],
-                            "training_rows": len(X_train), **calculate(X_train, y_train, task.feature_types)})
-    task_descriptors = pd.DataFrame(descriptors)
+    descriptor_source = {"mode": "calculated_from_task_training_partitions"}
+    if descriptor_artifact_dir is None:
+        descriptors = []
+        for task in tasks:
+            X_train, y_train = task.partition("train")
+            descriptors.append({"dataset_id": task.dataset_id, "source_group_id": task.metadata["source_group_id"],
+                                "training_rows": len(X_train), **calculate(X_train, y_train, task.feature_types)})
+        task_descriptors = pd.DataFrame(descriptors)
+    else:
+        descriptor_artifact_dir = Path(descriptor_artifact_dir).resolve()
+        descriptor_metadata_path = descriptor_artifact_dir / "metadata.json"
+        descriptor_table_path = descriptor_artifact_dir / "task_metafeatures.parquet"
+        try:
+            descriptor_metadata = json.loads(descriptor_metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Cannot read descriptor artifact metadata: {descriptor_metadata_path}") from exc
+        if descriptor_metadata.get("files", {}).get("task_metafeatures.parquet") != sha256(descriptor_table_path):
+            raise ValueError("Descriptor artifact checksum mismatch: task_metafeatures.parquet")
+        cached_inputs = {record.get("dataset_id"): record.get("files") for record in descriptor_metadata.get("inputs", [])}
+        current_inputs = {task.dataset_id: record["files"] for task, record in zip(tasks, inputs)}
+        if cached_inputs != current_inputs:
+            raise ValueError("Descriptor artifact task inputs do not match the requested task collection")
+        task_descriptors = pd.read_parquet(descriptor_table_path)
+        expected_groups = {task.dataset_id: task.metadata["source_group_id"] for task in tasks}
+        received_groups = dict(zip(task_descriptors.dataset_id, task_descriptors.source_group_id))
+        if received_groups != expected_groups or task_descriptors.dataset_id.duplicated().any():
+            raise ValueError("Descriptor artifact task IDs or source groups do not match the requested task collection")
+        descriptor_source = {"mode": "checksum_verified_cached_task_descriptors",
+                             "path": str(descriptor_artifact_dir),
+                             "files": {"metadata.json": sha256(descriptor_metadata_path),
+                                       "task_metafeatures.parquet": sha256(descriptor_table_path)}}
     examples = build_task_examples(task_performance, task_descriptors, selection_metric=selection_metric, classifiers=classifiers)
     environment = _environment()
     predictions, summary = evaluate_by_source_group(examples, feature_columns=FEATURE_SETS[feature_set], classifiers=classifiers)
@@ -137,6 +163,9 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
         directory = Path(record["path"])
         if any(sha256(directory / name) != digest for name, digest in record["files"].items()):
             raise ValueError("Additional classifier artifact changed during grouped evaluation; results were not saved")
+    if descriptor_artifact_dir is not None:
+        if any(sha256(descriptor_artifact_dir / name) != digest for name, digest in descriptor_source["files"].items()):
+            raise ValueError("Descriptor artifact changed during grouped evaluation; results were not saved")
     if _environment()["source_sha256"] != environment["source_sha256"]:
         raise ValueError("Program source changed during grouped evaluation; results were not saved")
     output_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -154,7 +183,7 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
             "source_prototype_dir": str(prototype_dir), "additional_performance_dir": str(additional_performance_dir) if additional_performance_dir else None,
             "additional_performance_dirs": [str(path) for path in additional_dirs],
             "source_inputs": source_hashes, "additional_source_inputs": additional_inputs,
-            "inputs": inputs, "created_utc": datetime.now(timezone.utc).isoformat(),
+            "descriptor_source": descriptor_source, "inputs": inputs, "created_utc": datetime.now(timezone.utc).isoformat(),
             "summary": {**summary, "selected_test_metric_mean": float(selected[selection_metric].mean())},
             "configuration": {"task_label": "mean inner-CV metric on each task training partition",
                               "task_metafeatures": "calculated from each full task training partition",
