@@ -169,6 +169,33 @@ def test_task_examples_and_grouped_evaluation_support_four_candidates():
     assert set(summary["candidate_classifiers"]) == set(classifiers)
 
 
+def test_descriptor_associations_return_group_aware_contrasts():
+    from survey_ml.meta_selection.analysis import descriptor_associations
+
+    descriptors, performance, attributes = [], [], []
+    for group_index, group in enumerate(("release_a", "release_b", "release_c")):
+        for index in range(2):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index + 1 + group_index / 10 + group_index * index / 100)
+                                   for name in META_FEATURE_COLUMNS}})
+            attributes.append({"dataset_id": dataset_id,
+                               "target_family": "asthma" if index == 0 else "diabetes",
+                               "predictor_count": 6 if index == 0 else 10})
+            performance.extend([
+                {"dataset_id": dataset_id, "source_group_id": group, "classifier": "logistic_regression", "roc_auc": .6},
+                {"dataset_id": dataset_id, "source_group_id": group, "classifier": "random_forest_shallow",
+                 "roc_auc": .5 + .06 * index + .01 * group_index + .005 * group_index * index},
+            ])
+    associations, differences = descriptor_associations(pd.DataFrame(performance), pd.DataFrame(descriptors),
+                                                         pd.DataFrame(attributes), reference_classifier="logistic_regression",
+                                                         bootstrap_replicates=100)
+    assert len(associations) == len(META_FEATURE_COLUMNS)
+    assert len(differences) == 6
+    assert set(associations.candidate_classifier) == {"random_forest_shallow"}
+    assert associations.source_groups.eq(3).all()
+
+
 def test_quantile_ties_and_descriptors_are_invariant_to_row_order():
     from survey_ml.metafeatures.core import _discretize
 
