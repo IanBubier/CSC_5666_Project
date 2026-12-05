@@ -123,7 +123,7 @@ def fit_logistic_selector(examples: pd.DataFrame) -> tuple[Pipeline, pd.DataFram
 
 
 def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *, selection_metric: str = "roc_auc",
-                        classifiers: tuple[str, str] = ("random_forest", "gaussian_nb")) -> pd.DataFrame:
+                        classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb")) -> pd.DataFrame:
     """Create one meta-example per task from inner-CV mean base-model scores."""
     if selection_metric not in SELECTION_METRICS:
         raise MetaSelectionError(f"Unknown selection metric: {selection_metric}")
@@ -137,12 +137,12 @@ def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *,
         raise MetaSelectionError("Task performance and descriptor rows must be unique")
     if set(performance.dataset_id) != set(descriptors.dataset_id):
         raise MetaSelectionError("Task performance and descriptor dataset IDs must match exactly")
-    if len(classifiers) != 2 or len(set(classifiers)) != 2:
-        raise MetaSelectionError("Task selector requires exactly two distinct candidate classifiers")
+    if len(classifiers) < 2 or len(set(classifiers)) != len(classifiers):
+        raise MetaSelectionError("Task selector requires at least two distinct candidate classifiers")
     expected = set(classifiers)
     performance = performance.loc[performance.classifier.isin(expected)].copy()
     if any(set(group.classifier) != expected for _, group in performance.groupby("dataset_id")):
-        raise MetaSelectionError("Every task requires exactly Random Forest and GaussianNB")
+        raise MetaSelectionError("Every task requires exactly the requested candidate classifiers")
     joined = performance.merge(descriptors[["dataset_id", "source_group_id"]], on="dataset_id",
                                validate="many_to_one", suffixes=("_score", "_descriptor"))
     if (joined[["source_group_id_score", "source_group_id_descriptor"]].isna().any().any()
@@ -155,23 +155,24 @@ def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *,
     rows = []
     for dataset_id, group in performance.groupby("dataset_id", sort=True):
         values = group.set_index("classifier")[selection_metric]
-        if values[classifiers[0]] == values[classifiers[1]]:
+        best = values.max()
+        if values.eq(best).sum() != 1:
             raise SelectorUnavailable(f"{selection_metric} tie for task {dataset_id}; no winner label is defined")
         rows.append({"dataset_id": dataset_id,
-                     "winner": classifiers[0] if values[classifiers[0]] > values[classifiers[1]] else classifiers[1],
+                     "winner": values.idxmax(),
                      "selection_metric": selection_metric,
-                     "selection_score_difference": values[classifiers[0]] - values[classifiers[1]]})
+                     "selection_score_difference": values.max() - values.min()})
     return descriptors.merge(pd.DataFrame(rows), on="dataset_id", validate="one_to_one")
 
 
 def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEATURE_COLUMNS,
-                             classifiers: tuple[str, str] = ("random_forest", "gaussian_nb")) -> tuple[pd.DataFrame, dict]:
+                             classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb")) -> tuple[pd.DataFrame, dict]:
     """Leave one complete source group out when evaluating the selector."""
     required = {"dataset_id", "source_group_id", "winner", *META_FEATURE_COLUMNS}
     if examples.empty or not required.issubset(examples) or examples.duplicated("dataset_id").any():
         raise MetaSelectionError("Task meta-examples must be nonempty, unique, and complete")
-    if len(classifiers) != 2 or len(set(classifiers)) != 2:
-        raise MetaSelectionError("Grouped selector requires exactly two distinct candidate classifiers")
+    if len(classifiers) < 2 or len(set(classifiers)) != len(classifiers):
+        raise MetaSelectionError("Grouped selector requires at least two distinct candidate classifiers")
     if examples.winner.isna().any() or not set(examples.winner).issubset(set(classifiers)):
         raise MetaSelectionError("Task winner labels are invalid")
     if examples.source_group_id.isna().any() or examples.source_group_id.nunique() < 2:
@@ -180,9 +181,10 @@ def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEA
     if not feature_columns or not set(feature_columns).issubset(META_FEATURE_COLUMNS):
         raise MetaSelectionError("Grouped selector feature columns must be a nonempty subset of meta-features")
     groups = sorted(examples.source_group_id.astype(str).unique())
-    infeasible = [group for group in groups if examples.loc[examples.source_group_id.astype(str) != group, "winner"].nunique() != 2]
+    infeasible = [group for group in groups
+                  if set(examples.loc[examples.source_group_id.astype(str) != group, "winner"]) != set(classifiers)]
     if infeasible:
-        raise SelectorUnavailable("Grouped selector training lacks both winner classes when holding out: " + ", ".join(infeasible))
+        raise SelectorUnavailable("Grouped selector training lacks all candidate winner classes when holding out: " + ", ".join(infeasible))
     rows = []
     for group in groups:
         test_mask = examples.source_group_id.astype(str).eq(group)
@@ -195,7 +197,9 @@ def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEA
         output = test.copy()
         output["held_out_source_group_id"] = group
         output["selector_prediction"] = model.predict(test.loc[:, feature_columns])
-        output[f"selector_probability_{classifiers[0]}"] = model.predict_proba(test.loc[:, feature_columns])[:, list(model.classes_).index(classifiers[0])]
+        probabilities = model.predict_proba(test.loc[:, feature_columns])
+        for index, classifier in enumerate(model.classes_):
+            output[f"selector_probability_{classifier}"] = probabilities[:, index]
         rows.append(output)
     predictions = pd.concat(rows, ignore_index=True)
     summary = {

@@ -62,8 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     grouped_selector.add_argument("--output-dir", type=Path, required=True)
     grouped_selector.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), required=True)
     grouped_selector.add_argument("--feature-set", choices=("all", "hypothesis_core"), default="all")
-    grouped_selector.add_argument("--classifier-pair", choices=("rf_nb", "lr_nb"), default="rf_nb")
-    grouped_selector.add_argument("--additional-performance-dir", type=Path)
+    grouped_selector.add_argument("--classifier-set", choices=("rf_nb", "lr_nb", "lr_shallow_rf_xgboost", "all_four"), default="rf_nb")
+    grouped_selector.add_argument("--additional-performance-dir", type=Path, action="append")
     extra_benchmark = commands.add_parser("benchmark-classifier", help="Benchmark one additional classifier over a task collection")
     extra_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
     extra_benchmark.add_argument("--output-dir", type=Path, required=True)
@@ -126,11 +126,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "evaluate-selector":
         from survey_ml.meta_selection.runner import run_grouped_evaluation
         try:
-            pairs = {"rf_nb": ("random_forest", "gaussian_nb"), "lr_nb": ("logistic_regression", "gaussian_nb")}
+            candidate_sets = {"rf_nb": ("random_forest", "gaussian_nb"),
+                              "lr_nb": ("logistic_regression", "gaussian_nb"),
+                              "lr_shallow_rf_xgboost": ("logistic_regression", "random_forest_shallow", "xgboost_shallow"),
+                              "all_four": ("gaussian_nb", "logistic_regression", "random_forest_shallow", "xgboost_shallow")}
             print(json.dumps(run_grouped_evaluation(args.task_collection_dir, args.prototype_dir, args.output_dir,
                                                     selection_metric=args.selection_metric,
-                                                    feature_set=args.feature_set, classifiers=pairs[args.classifier_pair],
-                                                    additional_performance_dir=args.additional_performance_dir), indent=2))
+                                                    feature_set=args.feature_set, classifiers=candidate_sets[args.classifier_set],
+                                                    additional_performance_dirs=args.additional_performance_dir), indent=2))
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Grouped selector evaluation: %s", exc)

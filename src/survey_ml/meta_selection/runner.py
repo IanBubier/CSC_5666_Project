@@ -58,8 +58,8 @@ def discover_task_directories(collection_dir) -> list[Path]:
 
 
 def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, selection_metric: str,
-                           feature_set: str = "all", classifiers: tuple[str, str] = ("random_forest", "gaussian_nb"),
-                           additional_performance_dir=None):
+                           feature_set: str = "all", classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb"),
+                           additional_performance_dir=None, additional_performance_dirs=None):
     """Evaluate a selector on held-out source groups without refitting base models."""
     if selection_metric not in SELECTION_METRICS:
         raise ValueError(f"Unknown selection metric: {selection_metric}")
@@ -88,10 +88,26 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
         raise ValueError("Each task directory must identify a different task")
     performance = pd.read_parquet(prototype_dir / "fold_performance.parquet")
     test_performance = pd.read_parquet(prototype_dir / "test_performance.parquet")
-    if additional_performance_dir is not None:
-        additional_performance_dir = Path(additional_performance_dir).resolve()
-        performance = pd.concat([performance, pd.read_parquet(additional_performance_dir / "fold_performance.parquet")], ignore_index=True)
-        test_performance = pd.concat([test_performance, pd.read_parquet(additional_performance_dir / "test_performance.parquet")], ignore_index=True)
+    if additional_performance_dir is not None and additional_performance_dirs is not None:
+        raise ValueError("Use either additional_performance_dir or additional_performance_dirs, not both")
+    additional_dirs = ([additional_performance_dir] if additional_performance_dir is not None else additional_performance_dirs or [])
+    additional_dirs = [Path(path).resolve() for path in additional_dirs]
+    additional_inputs = []
+    for directory in additional_dirs:
+        metadata_path = directory / "metadata.json"
+        try:
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise ValueError(f"Cannot read additional classifier metadata: {metadata_path}") from exc
+        files = {"metadata.json": sha256(metadata_path)}
+        for name in required:
+            path = directory / name
+            if metadata.get("files", {}).get(name) != sha256(path):
+                raise ValueError(f"Additional classifier input checksum mismatch: {path}")
+            files[name] = sha256(path)
+        additional_inputs.append({"path": str(directory), "files": files})
+        performance = pd.concat([performance, pd.read_parquet(directory / "fold_performance.parquet")], ignore_index=True)
+        test_performance = pd.concat([test_performance, pd.read_parquet(directory / "test_performance.parquet")], ignore_index=True)
     expected_ids = {task.dataset_id for task in tasks}
     if set(performance.dataset_id) != expected_ids or set(test_performance.dataset_id) != expected_ids:
         raise ValueError("Stage 4 source artifacts do not match the requested task collection")
@@ -117,6 +133,10 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
     for name, digest in source_hashes.items():
         if sha256(prototype_dir / name) != digest:
             raise ValueError("Stage 4 source artifact changed during grouped evaluation; results were not saved")
+    for record in additional_inputs:
+        directory = Path(record["path"])
+        if any(sha256(directory / name) != digest for name, digest in record["files"].items()):
+            raise ValueError("Additional classifier artifact changed during grouped evaluation; results were not saved")
     if _environment()["source_sha256"] != environment["source_sha256"]:
         raise ValueError("Program source changed during grouped evaluation; results were not saved")
     output_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -132,7 +152,9 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
             "schema_version": 1, "stage": 4, "artifact": "grouped_selector_evaluation",
             "selection_metric": selection_metric, "feature_set": feature_set, "candidate_classifiers": list(classifiers),
             "source_prototype_dir": str(prototype_dir), "additional_performance_dir": str(additional_performance_dir) if additional_performance_dir else None,
-            "source_inputs": source_hashes, "inputs": inputs, "created_utc": datetime.now(timezone.utc).isoformat(),
+            "additional_performance_dirs": [str(path) for path in additional_dirs],
+            "source_inputs": source_hashes, "additional_source_inputs": additional_inputs,
+            "inputs": inputs, "created_utc": datetime.now(timezone.utc).isoformat(),
             "summary": {**summary, "selected_test_metric_mean": float(selected[selection_metric].mean())},
             "configuration": {"task_label": "mean inner-CV metric on each task training partition",
                               "task_metafeatures": "calculated from each full task training partition",

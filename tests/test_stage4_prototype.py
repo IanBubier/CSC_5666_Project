@@ -115,8 +115,46 @@ def test_grouped_evaluation_reports_one_class_training_as_infeasible():
         rows.append({"dataset_id": group, "source_group_id": group, "winner": winner,
                      **{name: .1 for name in META_FEATURE_COLUMNS}})
     from survey_ml.meta_selection.core import SelectorUnavailable
-    with pytest.raises(SelectorUnavailable, match="lacks both winner classes"):
+    with pytest.raises(SelectorUnavailable, match="lacks all candidate winner classes"):
         evaluate_by_source_group(pd.DataFrame(rows))
+
+
+def test_task_examples_and_grouped_evaluation_support_three_candidates():
+    rows, descriptors = [], []
+    classifiers = ("logistic_regression", "random_forest_shallow", "xgboost_shallow")
+    for group, winners in {"release_a": classifiers, "release_b": classifiers, "release_c": classifiers}.items():
+        for index, winner in enumerate(winners):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index) for name in META_FEATURE_COLUMNS}})
+            for classifier in classifiers:
+                rows.append({"dataset_id": dataset_id, "source_group_id": group, "classifier": classifier,
+                             "roc_auc": .8 if classifier == winner else .6})
+    examples = build_task_examples(pd.DataFrame(rows), pd.DataFrame(descriptors), classifiers=classifiers)
+    predictions, summary = evaluate_by_source_group(examples, classifiers=classifiers)
+    assert len(predictions) == len(examples) == 9
+    assert set(predictions.selector_prediction).issubset(classifiers)
+    assert set(summary["candidate_classifiers"]) == set(classifiers)
+    for classifier in classifiers:
+        assert f"selector_probability_{classifier}" in predictions
+
+
+def test_task_examples_and_grouped_evaluation_support_four_candidates():
+    rows, descriptors = [], []
+    classifiers = ("gaussian_nb", "logistic_regression", "random_forest_shallow", "xgboost_shallow")
+    for group, winners in {"release_a": classifiers, "release_b": classifiers, "release_c": classifiers}.items():
+        for index, winner in enumerate(winners):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index) for name in META_FEATURE_COLUMNS}})
+            for classifier in classifiers:
+                rows.append({"dataset_id": dataset_id, "source_group_id": group, "classifier": classifier,
+                             "roc_auc": .8 if classifier == winner else .6})
+    examples = build_task_examples(pd.DataFrame(rows), pd.DataFrame(descriptors), classifiers=classifiers)
+    predictions, summary = evaluate_by_source_group(examples, classifiers=classifiers)
+    assert len(predictions) == len(examples) == 12
+    assert set(predictions.selector_prediction).issubset(classifiers)
+    assert set(summary["candidate_classifiers"]) == set(classifiers)
 
 
 def test_quantile_ties_and_descriptors_are_invariant_to_row_order():
