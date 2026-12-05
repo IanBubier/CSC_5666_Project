@@ -180,3 +180,19 @@ The generated result tables are local and excluded from Git:
 - `data/reproductions/stage4_xgboost_shallow_20261204/`
 - `data/reproductions/stage4_xgboost_threshold_20261205/`
 - `data/reproductions/stage4_meta_associations_roc_auc_20261205/`
+
+## Report tables and figures
+
+Install the optional reporting dependency with `pip install -e '.[report]'`, then
+generate compact LaTeX/CSV tables and PDF/PNG figures from the saved artifacts:
+
+```sh
+python scripts/generate_stage4_report_artifacts.py \
+  --output-dir data/reproductions/stage4_report_artifacts_20261205
+```
+
+The output directory contains three tables (base classifier performance,
+meta-feature associations, and selector baselines) plus three figures (base
+performance, descriptor associations, and the XGBoost threshold comparison).
+These derived files are intentionally outside Git; the versioned generator is
+the reproducibility record.
