@@ -109,6 +109,35 @@ balanced-accuracy comparisons; XGBoost beats Logistic Regression in 57 of 108
 ROC-AUC comparisons, but in none of the balanced-accuracy comparisons using its
 default threshold.
 
+## Four-candidate, release-held-out selector check
+
+The four ROC-AUC candidates—GaussianNB, Logistic Regression, shallow RF, and
+shallow XGBoost—have 6, 33, 33, and 36 task-level inner-CV wins, respectively.
+This supports fitting a multiclass selector: every leave-one-release-out training
+split contains examples of all four winner labels. The selector was trained on
+the other 17 releases' task descriptors and inner-CV winner labels, then used to
+choose a saved-test classifier for the held-out release.
+
+| Evaluation quantity | Result |
+|---|---:|
+| Selector winner-label accuracy | 0.5463 |
+| Selector winner-label balanced accuracy | 0.6029 |
+| Selector-chosen saved-test ROC-AUC | 0.71635 |
+| Always Logistic Regression saved-test ROC-AUC | 0.71706 |
+| Always shallow RF saved-test ROC-AUC | 0.71509 |
+| Always shallow XGBoost saved-test ROC-AUC | 0.71485 |
+| Always GaussianNB saved-test ROC-AUC | 0.70200 |
+
+Thus, this selector evaluation is a successful pipeline and leakage-control
+check, but it does **not** support the claim that the current eight descriptors
+improve over the strongest fixed model: it is lower than always choosing Logistic
+Regression by 0.00071 ROC-AUC. The result is still useful because it rules out a
+simple claim of selector benefit under this protocol and directs the next work
+toward better-defined mechanisms, more release groups, or revised descriptors.
+The audit-ready generated artifact is local at
+`data/reproductions/stage4_grouped_all_four_roc_auc_20261204/`; it records the
+checksum-verified cached task descriptors used for this rerun.
+
 ## Next analysis required before stronger claims
 
 1. Use complete survey-release `source_group_id` values as outer held-out groups

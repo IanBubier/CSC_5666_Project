@@ -104,3 +104,9 @@ Logistic Regression, and shallow XGBoost. The focused interpretation is in
 [the classifier-characteristics report](stage4_classifier_characteristics.md).
 It distinguishes evidence about base classifier behavior from evidence about a
 future meta-classifier and documents the new generated artifact locations.
+
+The four-candidate release-held-out selector follow-up is recorded there as well.
+It ran on GaussianNB, Logistic Regression, shallow Random Forest, and shallow
+XGBoost with ROC-AUC winner labels. Its selected-model test ROC-AUC (0.71635)
+was slightly below always choosing Logistic Regression (0.71706), so it is not
+evidence of a selector improvement.
