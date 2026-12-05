@@ -75,6 +75,18 @@ def _estimator(name: str, X: pd.DataFrame, feature_types: dict[str, str], seed: 
             ("model", RandomForestClassifier(n_estimators=200, max_depth=6, min_samples_leaf=5,
                                                class_weight="balanced", random_state=seed, n_jobs=1)),
         ])
+    if name == "random_forest_depth6":
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=False)),
+            ("model", RandomForestClassifier(n_estimators=200, max_depth=6,
+                                               class_weight="balanced", random_state=seed, n_jobs=1)),
+        ])
+    if name == "random_forest_leaf5":
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=False)),
+            ("model", RandomForestClassifier(n_estimators=200, min_samples_leaf=5,
+                                               class_weight="balanced", random_state=seed, n_jobs=1)),
+        ])
     if name == "xgboost_shallow":
         try:
             from xgboost import XGBClassifier

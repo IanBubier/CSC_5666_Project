@@ -63,6 +63,8 @@ def test_threshold_selection_is_fold_safe_and_uses_no_saved_test_labels():
     "gaussian_nb_smoothed",
     "logistic_regression_strong_l2",
     "random_forest_shallow",
+    "random_forest_depth6",
+    "random_forest_leaf5",
     "xgboost_shallow",
 ])
 def test_candidate_configurations_fit_synthetic_task(classifier):

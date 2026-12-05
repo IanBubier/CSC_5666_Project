@@ -70,7 +70,8 @@ def main(argv: list[str] | None = None) -> int:
     extra_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
     extra_benchmark.add_argument("--output-dir", type=Path, required=True)
     extra_benchmark.add_argument("--classifier", choices=("logistic_regression", "logistic_regression_strong_l2",
-                                                            "gaussian_nb_smoothed", "random_forest_shallow",
+                                                            "gaussian_nb_smoothed", "random_forest_shallow", "random_forest_depth6",
+                                                            "random_forest_leaf5",
                                                             "xgboost_shallow"), required=True)
     extra_benchmark.add_argument("--folds", type=int, default=5)
     extra_benchmark.add_argument("--seed", type=int, default=42)
