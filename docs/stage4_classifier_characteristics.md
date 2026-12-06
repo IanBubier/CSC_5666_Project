@@ -53,9 +53,16 @@ or interaction-like effects, but the unrestricted forest is too variable for the
 available sample sizes and predictor sets. A smaller depth and larger leaf size
 can retain broad nonlinear splits while reducing unstable, highly specific ones.
 
-This is not a clean causal attribution to depth alone: `max_depth` and
-`min_samples_leaf` changed together. A later ablation can vary one setting at a
-time if isolating the mechanism becomes important.
+The follow-up ablation isolates the two changes. On saved-test averages,
+depth-limiting alone raises ROC-AUC from 0.6587 to 0.7130, average precision from
+0.3188 to 0.3768, and balanced accuracy from 0.6023 to 0.6603. Enlarging leaves
+alone also helps (0.6994 ROC-AUC, 0.3627 average precision, and 0.6494 balanced
+accuracy), but less. Combining both settings gives the strongest result (0.7151,
+0.3793, and 0.6628, respectively). Thus, reduced tree depth accounts for most
+of the observed improvement; the larger-leaf constraint provides a smaller,
+compatible additional gain. This supports a capacity-control interpretation:
+these tasks appear to benefit from low-order nonlinear splits but not from the
+full complexity of unrestricted trees.
 
 ### 2. The additive Logistic Regression signal is robust to this L2 change
 
@@ -178,6 +185,8 @@ The generated result tables are local and excluded from Git:
 - `data/reproductions/stage4_lr_strong_l2_20261204/`
 - `data/reproductions/stage4_rf_shallow_20261204/`
 - `data/reproductions/stage4_xgboost_shallow_20261204/`
+- `data/reproductions/stage4_rf_depth6_20261205/`
+- `data/reproductions/stage4_rf_leaf5_20261205/`
 - `data/reproductions/stage4_xgboost_threshold_20261205/`
 - `data/reproductions/stage4_meta_associations_roc_auc_20261205/`
 

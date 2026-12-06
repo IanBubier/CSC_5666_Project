@@ -183,6 +183,40 @@ def _threshold_figure(threshold_dir: Path, output: Path) -> None:
     _save(figure, output, "figure_xgboost_threshold_effect")
 
 
+def _rf_ablation_table(root: Path) -> pd.DataFrame:
+    locations = [
+        ("Default forest", root / "stage4_all_tasks_20261203" / "test_performance.parquet", "random_forest"),
+        ("Depth-limited only", root / "stage4_rf_depth6_20261205" / "test_performance.parquet", "random_forest_depth6"),
+        ("Larger leaves only", root / "stage4_rf_leaf5_20261205" / "test_performance.parquet", "random_forest_leaf5"),
+        ("Depth-limited + larger leaves", root / "stage4_rf_shallow_20261204" / "test_performance.parquet", "random_forest_shallow"),
+    ]
+    rows = []
+    for configuration, path, classifier in locations:
+        table = pd.read_parquet(path).loc[lambda frame: frame.classifier.eq(classifier)]
+        values = table[["roc_auc", "average_precision", "balanced_accuracy"]].mean()
+        rows.append({"RF configuration": configuration, "ROC-AUC": values.roc_auc,
+                     "Average precision": values.average_precision, "Balanced accuracy": values.balanced_accuracy})
+    return pd.DataFrame(rows)
+
+
+def _rf_ablation_figure(ablation: pd.DataFrame, output: Path) -> None:
+    figure, axes = plt.subplots(1, 3, figsize=(11.5, 3.6), sharey=True)
+    labels, y = ablation["RF configuration"].tolist(), np.arange(len(ablation))
+    for axis, column, title in zip(axes, ("ROC-AUC", "Average precision", "Balanced accuracy"),
+                                   ("ROC-AUC", "Average precision", "Balanced accuracy")):
+        values = ablation[column]
+        axis.barh(y, values, color=["#9ca3af", "#2563eb", "#d97706", "#16a34a"])
+        axis.set_title(title)
+        axis.set_yticks(y)
+        axis.invert_yaxis()
+        axis.grid(axis="x", alpha=0.2)
+        for position, value in enumerate(values):
+            axis.text(value + 0.006, position, f"{value:.3f}", va="center", fontsize=8)
+    axes[0].set_yticklabels(labels)
+    axes[0].tick_params(axis="y", labelleft=True)
+    _save(figure, output, "figure_random_forest_ablation")
+
+
 def _selector_table(root: Path, performance: pd.DataFrame) -> pd.DataFrame:
     selector = json.loads((root / "stage4_grouped_all_four_roc_auc_20261204" / "metadata.json").read_text())
     rows = [{"Strategy": "Four-model logistic selector", "Saved-test ROC-AUC": selector["summary"]["selected_test_metric_mean"]}]
@@ -205,18 +239,23 @@ def main() -> None:
     performance = _performance_table(root, threshold_dir)
     associations = pd.read_parquet(association_dir / "descriptor_associations.parquet")
     selector = _selector_table(root, performance)
+    ablation = _rf_ablation_table(root)
     _write_table(performance.drop(columns="Classifier"), output / "table_base_classifier_performance.tex")
     _write_table(_association_table(associations), output / "table_meta_feature_associations.tex")
     _write_table(selector, output / "table_selector_baselines.tex")
+    _write_table(ablation, output / "table_random_forest_ablation.tex")
     performance.to_csv(output / "base_classifier_performance_full.csv", index=False)
     associations.to_csv(output / "meta_feature_associations_full.csv", index=False)
     _performance_figure(performance, output)
     _association_figure(associations, output)
     _threshold_figure(threshold_dir, output)
+    _rf_ablation_figure(ablation, output)
     (output / "README.md").write_text(
         "# Stage 4 report artifacts\n\n"
         "Generated with `scripts/generate_stage4_report_artifacts.py` from the ignored Stage 4 result artifacts. "
-        "Tables are available as CSV and LaTeX; figures are available as PDF and PNG.\n",
+        "Tables are available as CSV and LaTeX; figures are available as PDF and PNG. "
+        "The set includes base performance, meta-feature associations, selector baselines, "
+        "the Random Forest ablation, and the XGBoost threshold check.\n",
         encoding="utf-8",
     )
 
