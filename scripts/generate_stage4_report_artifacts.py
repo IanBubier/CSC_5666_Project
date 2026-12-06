@@ -69,13 +69,9 @@ def _save(figure, output: Path, name: str) -> None:
     plt.close(figure)
 
 
-def _performance_table(root: Path, threshold_dir: Path) -> pd.DataFrame:
-    locations = {
-        "gaussian_nb": root / "stage4_all_tasks_20261203" / "test_performance.parquet",
-        "logistic_regression": root / "stage4_logistic_regression_20261204" / "test_performance.parquet",
-        "random_forest_shallow": root / "stage4_rf_shallow_20261204" / "test_performance.parquet",
-        "xgboost_shallow": root / "stage4_xgboost_shallow_20261204" / "test_performance.parquet",
-    }
+def _performance_table(locations: dict[str, Path], threshold_dir: Path) -> pd.DataFrame:
+    locations = {classifier: directory / "test_performance.parquet"
+                 for classifier, directory in locations.items()}
     rows = []
     for classifier, path in locations.items():
         table = pd.read_parquet(path)
@@ -183,12 +179,12 @@ def _threshold_figure(threshold_dir: Path, output: Path) -> None:
     _save(figure, output, "figure_xgboost_threshold_effect")
 
 
-def _rf_ablation_table(root: Path) -> pd.DataFrame:
+def _rf_ablation_table(locations: dict[str, Path]) -> pd.DataFrame:
     locations = [
-        ("Default forest", root / "stage4_all_tasks_20261203" / "test_performance.parquet", "random_forest"),
-        ("Depth-limited only", root / "stage4_rf_depth6_20261205" / "test_performance.parquet", "random_forest_depth6"),
-        ("Larger leaves only", root / "stage4_rf_leaf5_20261205" / "test_performance.parquet", "random_forest_leaf5"),
-        ("Depth-limited + larger leaves", root / "stage4_rf_shallow_20261204" / "test_performance.parquet", "random_forest_shallow"),
+        ("Default forest", locations["base"] / "test_performance.parquet", "random_forest"),
+        ("Depth-limited only", locations["depth6"] / "test_performance.parquet", "random_forest_depth6"),
+        ("Larger leaves only", locations["leaf5"] / "test_performance.parquet", "random_forest_leaf5"),
+        ("Depth-limited + larger leaves", locations["shallow_rf"] / "test_performance.parquet", "random_forest_shallow"),
     ]
     rows = []
     for configuration, path, classifier in locations:
@@ -217,8 +213,8 @@ def _rf_ablation_figure(ablation: pd.DataFrame, output: Path) -> None:
     _save(figure, output, "figure_random_forest_ablation")
 
 
-def _rf_ablation_association_table(root: Path) -> pd.DataFrame:
-    source = root / "stage4_rf_ablation_meta_associations_roc_auc_20261205" / "descriptor_associations.parquet"
+def _rf_ablation_association_table(association_dir: Path) -> pd.DataFrame:
+    source = association_dir / "descriptor_associations.parquet"
     associations = pd.read_parquet(source)
     selected = [
         ("random_forest_depth6", "mean_conditional_feature_target_mi_bits"),
@@ -239,8 +235,8 @@ def _rf_ablation_association_table(root: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _selector_table(root: Path, performance: pd.DataFrame) -> pd.DataFrame:
-    selector = json.loads((root / "stage4_grouped_all_four_roc_auc_20261204" / "metadata.json").read_text())
+def _selector_table(selector_dir: Path, performance: pd.DataFrame) -> pd.DataFrame:
+    selector = json.loads((selector_dir / "metadata.json").read_text())
     rows = [{"Strategy": "Four-model logistic selector", "Saved-test ROC-AUC": selector["summary"]["selected_test_metric_mean"]}]
     for _, row in performance.iterrows():
         rows.append({"Strategy": f"Always {row['Model']}", "Saved-test ROC-AUC": row["ROC-AUC"]})
@@ -251,18 +247,47 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reproductions-dir", type=Path, default=Path("data/reproductions"))
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--base-dir", type=Path, default=Path("stage4_all_tasks_20261203"))
+    parser.add_argument("--logistic-dir", type=Path, default=Path("stage4_logistic_regression_20261204"))
+    parser.add_argument("--shallow-rf-dir", type=Path, default=Path("stage4_rf_shallow_20261204"))
+    parser.add_argument("--xgboost-dir", type=Path, default=Path("stage4_xgboost_shallow_20261204"))
+    parser.add_argument("--depth6-dir", type=Path, default=Path("stage4_rf_depth6_20261205"))
+    parser.add_argument("--leaf5-dir", type=Path, default=Path("stage4_rf_leaf5_20261205"))
+    parser.add_argument("--threshold-dir", type=Path, default=Path("stage4_xgboost_threshold_20261205"))
+    parser.add_argument("--association-dir", type=Path, default=Path("stage4_meta_associations_roc_auc_20261205"))
+    parser.add_argument("--rf-ablation-association-dir", type=Path,
+                        default=Path("stage4_rf_ablation_meta_associations_roc_auc_20261205"))
+    parser.add_argument("--selector-dir", type=Path, default=Path("stage4_grouped_all_four_roc_auc_20261204"))
     args = parser.parse_args()
     root, output = args.reproductions_dir.resolve(), args.output_dir.resolve()
     if output.exists():
         raise SystemExit(f"Output directory already exists: {output}")
     output.mkdir(parents=True)
-    threshold_dir = root / "stage4_xgboost_threshold_20261205"
-    association_dir = root / "stage4_meta_associations_roc_auc_20261205"
-    performance = _performance_table(root, threshold_dir)
+    def artifact_path(value: Path) -> Path:
+        return value.resolve() if value.is_absolute() else root / value
+
+    locations = {
+        "base": artifact_path(args.base_dir),
+        "logistic_regression": artifact_path(args.logistic_dir),
+        "shallow_rf": artifact_path(args.shallow_rf_dir),
+        "xgboost": artifact_path(args.xgboost_dir),
+        "depth6": artifact_path(args.depth6_dir),
+        "leaf5": artifact_path(args.leaf5_dir),
+    }
+    threshold_dir = artifact_path(args.threshold_dir)
+    association_dir = artifact_path(args.association_dir)
+    selector_dir = artifact_path(args.selector_dir)
+    ablation_association_dir = artifact_path(args.rf_ablation_association_dir)
+    performance = _performance_table({
+        "gaussian_nb": locations["base"],
+        "logistic_regression": locations["logistic_regression"],
+        "random_forest_shallow": locations["shallow_rf"],
+        "xgboost_shallow": locations["xgboost"],
+    }, threshold_dir)
     associations = pd.read_parquet(association_dir / "descriptor_associations.parquet")
-    selector = _selector_table(root, performance)
-    ablation = _rf_ablation_table(root)
-    ablation_associations = _rf_ablation_association_table(root)
+    selector = _selector_table(selector_dir, performance)
+    ablation = _rf_ablation_table(locations)
+    ablation_associations = _rf_ablation_association_table(ablation_association_dir)
     _write_table(performance.drop(columns="Classifier"), output / "table_base_classifier_performance.tex")
     _write_table(_association_table(associations), output / "table_meta_feature_associations.tex")
     _write_table(selector, output / "table_selector_baselines.tex")

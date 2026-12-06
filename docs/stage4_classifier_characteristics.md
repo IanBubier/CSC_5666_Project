@@ -173,6 +173,16 @@ The audit-ready generated artifact is local at
 `data/reproductions/stage4_grouped_all_four_roc_auc_20261204/`; it records the
 checksum-verified cached task descriptors used for this rerun.
 
+A pre-specified sensitivity check used the smaller four-feature
+`hypothesis_core` set (mean feature-target MI, mean conditional feature-target
+MI, target entropy, and class-conditional Jensen-Shannon divergence) with the
+same candidates and leave-one-release-out protocol. It performed worse than the
+all-eight-descriptor selector: its selected saved-test ROC-AUC was 0.71441,
+winner-label accuracy was 0.4074, and winner-label balanced accuracy was
+0.4956. The result does not support the explanation that the all-feature
+selector failed merely because four of the descriptors were redundant noise.
+It is one pre-specified subset comparison, not a data-driven feature search.
+
 ## Next analysis required before stronger claims
 
 1. Use complete survey-release `source_group_id` values as outer held-out groups
@@ -202,6 +212,7 @@ The generated result tables are local and excluded from Git:
 - `data/reproductions/stage4_xgboost_threshold_20261205/`
 - `data/reproductions/stage4_meta_associations_roc_auc_20261205/`
 - `data/reproductions/stage4_rf_ablation_meta_associations_roc_auc_20261205/`
+- `data/reproductions/stage4_grouped_all_four_roc_auc_hypothesis_core_20261205/`
 
 ## Report tables and figures
 
