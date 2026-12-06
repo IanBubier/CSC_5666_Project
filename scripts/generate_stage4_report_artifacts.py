@@ -217,6 +217,28 @@ def _rf_ablation_figure(ablation: pd.DataFrame, output: Path) -> None:
     _save(figure, output, "figure_random_forest_ablation")
 
 
+def _rf_ablation_association_table(root: Path) -> pd.DataFrame:
+    source = root / "stage4_rf_ablation_meta_associations_roc_auc_20261205" / "descriptor_associations.parquet"
+    associations = pd.read_parquet(source)
+    selected = [
+        ("random_forest_depth6", "mean_conditional_feature_target_mi_bits"),
+        ("random_forest_depth6", "max_feature_target_mi_bits"),
+        ("random_forest_leaf5", "mean_conditional_feature_target_mi_bits"),
+        ("random_forest_leaf5", "max_feature_target_mi_bits"),
+    ]
+    labels = {"random_forest_depth6": "Depth-limited only", "random_forest_leaf5": "Larger leaves only"}
+    rows = []
+    for classifier, feature in selected:
+        row = associations.loc[(associations.candidate_classifier.eq(classifier)) &
+                               (associations.meta_feature.eq(feature))].iloc[0]
+        rows.append({"RF variant minus default": labels[classifier], "Meta-feature": SHORT_FEATURES[feature],
+                     "Adjusted rank correlation": row.adjusted_rank_correlation,
+                     "95% release-bootstrap interval":
+                         f"[{row.group_bootstrap_adjusted_rank_correlation_2_5:+.3f}, "
+                         f"{row.group_bootstrap_adjusted_rank_correlation_97_5:+.3f}]"})
+    return pd.DataFrame(rows)
+
+
 def _selector_table(root: Path, performance: pd.DataFrame) -> pd.DataFrame:
     selector = json.loads((root / "stage4_grouped_all_four_roc_auc_20261204" / "metadata.json").read_text())
     rows = [{"Strategy": "Four-model logistic selector", "Saved-test ROC-AUC": selector["summary"]["selected_test_metric_mean"]}]
@@ -240,10 +262,12 @@ def main() -> None:
     associations = pd.read_parquet(association_dir / "descriptor_associations.parquet")
     selector = _selector_table(root, performance)
     ablation = _rf_ablation_table(root)
+    ablation_associations = _rf_ablation_association_table(root)
     _write_table(performance.drop(columns="Classifier"), output / "table_base_classifier_performance.tex")
     _write_table(_association_table(associations), output / "table_meta_feature_associations.tex")
     _write_table(selector, output / "table_selector_baselines.tex")
     _write_table(ablation, output / "table_random_forest_ablation.tex")
+    _write_table(ablation_associations, output / "table_random_forest_ablation_meta_associations.tex")
     performance.to_csv(output / "base_classifier_performance_full.csv", index=False)
     associations.to_csv(output / "meta_feature_associations_full.csv", index=False)
     _performance_figure(performance, output)

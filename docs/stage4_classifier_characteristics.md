@@ -64,6 +64,18 @@ compatible additional gain. This supports a capacity-control interpretation:
 these tasks appear to benefit from low-order nonlinear splits but not from the
 full complexity of unrestricted trees.
 
+The same ablation can be related directly to the training-partition
+meta-features. Using each variant's mean inner-CV ROC-AUC minus the default
+forest's score, adjusted for target family and predictor-set size, the depth-only
+gain is largest on tasks with lower conditional feature-target MI (adjusted rank
+correlation -0.615, 95% release-bootstrap interval [-0.682, -0.473]) and lower
+maximum feature-target MI (-0.585, [-0.663, -0.427]). The larger-leaf-only gain
+shows the same direction, though somewhat smaller (-0.536 and -0.487,
+respectively). All 108 tasks have positive regularization gains in the inner-CV
+comparison. This is consistent with unrestricted trees being especially variable
+when apparent individual or incremental feature-target signal is weak; it is not
+evidence of a causal data-generating mechanism.
+
 ### 2. The additive Logistic Regression signal is robust to this L2 change
 
 Changing Logistic Regression from `C=1` to stronger L2 shrinkage (`C=0.1`) has
@@ -189,6 +201,7 @@ The generated result tables are local and excluded from Git:
 - `data/reproductions/stage4_rf_leaf5_20261205/`
 - `data/reproductions/stage4_xgboost_threshold_20261205/`
 - `data/reproductions/stage4_meta_associations_roc_auc_20261205/`
+- `data/reproductions/stage4_rf_ablation_meta_associations_roc_auc_20261205/`
 
 ## Report tables and figures
 
