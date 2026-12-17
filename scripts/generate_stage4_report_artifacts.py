@@ -179,6 +179,31 @@ def _threshold_figure(threshold_dir: Path, output: Path) -> None:
     _save(figure, output, "figure_xgboost_threshold_effect")
 
 
+def _threshold_prevalence_figure(threshold_dir: Path, calibration_dir: Path, output: Path) -> None:
+    """Show a descriptive, post-hoc threshold/prevalence relationship."""
+    thresholds = pd.read_parquet(threshold_dir / "test_threshold_performance.parquet")
+    calibration = pd.read_parquet(calibration_dir / "test_calibration.parquet")
+    prevalence = calibration.loc[calibration.classifier.eq("logistic_regression"),
+                                 ["dataset_id", "positive_prevalence"]]
+    table = thresholds.merge(prevalence, on="dataset_id", validate="one_to_one")
+    table["Target"] = table.dataset_id.str.extract(r"_(asthma|diabetes|hypertension)_")[0].str.title()
+    colors = {"Asthma": "#2563eb", "Diabetes": "#d97706", "Hypertension": "#16a34a"}
+    figure, axis = plt.subplots(figsize=(5.6, 3.8))
+    for target, subset in table.groupby("Target", sort=False):
+        axis.scatter(subset.positive_prevalence, subset.threshold, color=colors[target],
+                     label=target, alpha=0.8, s=26)
+    slope, intercept = np.polyfit(table.positive_prevalence, table.threshold, 1)
+    x = np.linspace(table.positive_prevalence.min(), table.positive_prevalence.max(), 100)
+    axis.plot(x, slope * x + intercept, color="#444444", linewidth=1, linestyle="--")
+    rho = table.threshold.corr(table.positive_prevalence, method="spearman")
+    axis.text(0.03, 0.96, f"Spearman $\\rho$ = {rho:.3f}", transform=axis.transAxes, va="top")
+    axis.set_xlabel("Saved-test positive-class prevalence")
+    axis.set_ylabel("Training-selected XGBoost threshold")
+    axis.grid(alpha=0.2)
+    axis.legend(title="Target", frameon=False, fontsize=8)
+    _save(figure, output, "figure_xgboost_threshold_prevalence")
+
+
 def _rf_ablation_table(locations: dict[str, Path]) -> pd.DataFrame:
     locations = [
         ("Default forest", locations["base"] / "test_performance.parquet", "random_forest"),
@@ -211,6 +236,52 @@ def _rf_ablation_figure(ablation: pd.DataFrame, output: Path) -> None:
     axes[0].set_yticklabels(labels)
     axes[0].tick_params(axis="y", labelleft=True)
     _save(figure, output, "figure_random_forest_ablation")
+
+
+def _rf_signal_figure(ablation_association_dir: Path, selector_dir: Path, output: Path) -> None:
+    """Visualize the two strongest RF depth-control meta-feature associations."""
+    differences = pd.read_parquet(ablation_association_dir / "task_performance_differences.parquet")
+    differences = differences.loc[differences.candidate_classifier.eq("random_forest_depth6"),
+                                  ["dataset_id", "candidate_minus_reference"]]
+    descriptors = pd.read_parquet(selector_dir / "task_metafeatures.parquet")
+    table = differences.merge(descriptors, on="dataset_id", validate="one_to_one")
+    table["Target"] = table.dataset_id.str.extract(r"_(asthma|diabetes|hypertension)_")[0].str.title()
+    columns = [("mean_conditional_feature_target_mi_bits", "Conditional feature-target MI (bits)"),
+               ("max_feature_target_mi_bits", "Maximum feature-target MI (bits)")]
+    colors = {"Asthma": "#2563eb", "Diabetes": "#d97706", "Hypertension": "#16a34a"}
+    figure, axes = plt.subplots(1, 2, figsize=(9.4, 3.7), sharey=True)
+    for axis, (column, label) in zip(axes, columns):
+        for target, subset in table.groupby("Target", sort=False):
+            axis.scatter(subset[column], subset.candidate_minus_reference, color=colors[target],
+                         label=target, alpha=0.75, s=24)
+        slope, intercept = np.polyfit(table[column], table.candidate_minus_reference, 1)
+        x = np.linspace(table[column].min(), table[column].max(), 100)
+        axis.plot(x, slope * x + intercept, color="#444444", linewidth=1, linestyle="--")
+        axis.set_xlabel(label)
+        axis.grid(alpha=0.2)
+    axes[0].set_ylabel("Depth-limited RF minus default RF\ninner-CV ROC-AUC")
+    axes[1].legend(title="Target", frameon=False, fontsize=8)
+    _save(figure, output, "figure_rf_regularization_signal")
+
+
+def _calibration_figure(calibration_dir: Path, output: Path) -> None:
+    """Compare probability-quality summaries without retaining respondent scores."""
+    table = pd.read_parquet(calibration_dir / "test_calibration.parquet")
+    summary = table.groupby("classifier")[["brier_score", "log_loss", "extreme_probability_rate"]].mean()
+    names = ["gaussian_nb", "logistic_regression"]
+    labels = ["GaussianNB", "Logistic regression"]
+    figure, axes = plt.subplots(1, 3, figsize=(10.0, 3.5))
+    panels = [("brier_score", "Mean Brier score"), ("log_loss", "Mean log loss"),
+              ("extreme_probability_rate", "Extreme-probability rate")]
+    for axis, (column, title) in zip(axes, panels):
+        values = summary.loc[names, column]
+        axis.bar(labels, values, color=[COLORS[name] for name in names])
+        axis.set_title(title)
+        axis.grid(axis="y", alpha=0.2)
+        axis.tick_params(axis="x", labelrotation=15, labelsize=8)
+        for position, value in enumerate(values):
+            axis.text(position, value + max(values.max() * 0.03, 0.002), f"{value:.3f}", ha="center", fontsize=8)
+    _save(figure, output, "figure_nb_probability_quality")
 
 
 def _rf_ablation_association_table(association_dir: Path) -> pd.DataFrame:
@@ -258,6 +329,7 @@ def main() -> None:
     parser.add_argument("--rf-ablation-association-dir", type=Path,
                         default=Path("stage4_rf_ablation_meta_associations_roc_auc_20261205"))
     parser.add_argument("--selector-dir", type=Path, default=Path("stage4_grouped_all_four_roc_auc_20261204"))
+    parser.add_argument("--calibration-dir", type=Path, default=Path("stage4_nb_lr_calibration_extremes_20261217"))
     args = parser.parse_args()
     root, output = args.reproductions_dir.resolve(), args.output_dir.resolve()
     if output.exists():
@@ -277,6 +349,7 @@ def main() -> None:
     threshold_dir = artifact_path(args.threshold_dir)
     association_dir = artifact_path(args.association_dir)
     selector_dir = artifact_path(args.selector_dir)
+    calibration_dir = artifact_path(args.calibration_dir)
     ablation_association_dir = artifact_path(args.rf_ablation_association_dir)
     performance = _performance_table({
         "gaussian_nb": locations["base"],
@@ -298,13 +371,17 @@ def main() -> None:
     _performance_figure(performance, output)
     _association_figure(associations, output)
     _threshold_figure(threshold_dir, output)
+    _threshold_prevalence_figure(threshold_dir, calibration_dir, output)
     _rf_ablation_figure(ablation, output)
+    _rf_signal_figure(ablation_association_dir, selector_dir, output)
+    _calibration_figure(calibration_dir, output)
     (output / "README.md").write_text(
         "# Stage 4 report artifacts\n\n"
         "Generated with `scripts/generate_stage4_report_artifacts.py` from the ignored Stage 4 result artifacts. "
         "Tables are available as CSV and LaTeX; figures are available as PDF and PNG. "
         "The set includes base performance, meta-feature associations, selector baselines, "
-        "the Random Forest ablation, and the XGBoost threshold check.\n",
+        "the Random Forest ablation, RF signal plots, probability-quality diagnostics, "
+        "and XGBoost threshold checks.\n",
         encoding="utf-8",
     )
 
