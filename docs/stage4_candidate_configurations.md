@@ -11,6 +11,7 @@ meta-selector; it is not an unrestricted search for the best score.
 | Logistic Regression: weaker L2 regularization (`C=10`) | Linear/additive signal is present and retaining more independent effects helps. |
 | Logistic Regression: stronger L2 regularization (`C=0.1`) | Linear/additive signal is present, but shrinking noisy coefficients helps. |
 | Logistic Regression: much stronger L2 regularization (`C=0.01`) | A marked reduction in coefficient magnitude improves generalization. |
+| Logistic Regression: pairwise encoded-feature interactions | Explicit pairwise effects explain some advantage otherwise obtained by tree-based models. |
 | Random Forest: depth-limited trees | Limiting interaction order helps without changing leaf-size regularization. |
 | Random Forest: larger-leaf trees | Requiring more observations per leaf reduces variance without limiting depth. |
 | Random Forest: shallow/regularized trees | Combining limited depth and larger leaves helps without fitting highly variable trees. |

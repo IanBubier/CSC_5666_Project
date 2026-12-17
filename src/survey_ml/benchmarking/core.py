@@ -12,7 +12,7 @@ from sklearn.metrics import average_precision_score, balanced_accuracy_score, br
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.naive_bayes import GaussianNB
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import OneHotEncoder, PolynomialFeatures, StandardScaler
 
 from survey_ml.metafeatures import calculate
 from survey_ml.metafeatures.core import validate_feature_types
@@ -41,6 +41,25 @@ def _preprocessor(X: pd.DataFrame, feature_types: dict[str, str], *, scale: bool
             ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
         ]), categorical))
     return ColumnTransformer(transformers, sparse_threshold=0.0)
+
+
+def _interaction_preprocessor(X: pd.DataFrame, feature_types: dict[str, str]):
+    """Fold-local preprocessing that keeps encoded features sparse for interactions."""
+    validate_feature_types(X, feature_types)
+    numeric = [name for name in X if feature_types[name] in NUMERIC_TYPES]
+    categorical = [name for name in X if name not in numeric]
+    transformers = []
+    if numeric:
+        transformers.append(("numeric", Pipeline([
+            ("impute", SimpleImputer(strategy="median")),
+            ("scale", StandardScaler()),
+        ]), numeric))
+    if categorical:
+        transformers.append(("categorical", Pipeline([
+            ("impute", SimpleImputer(strategy="most_frequent")),
+            ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=True)),
+        ]), categorical))
+    return ColumnTransformer(transformers, sparse_threshold=1.0)
 
 
 def _estimator(name: str, X: pd.DataFrame, feature_types: dict[str, str], seed: int):
@@ -78,6 +97,12 @@ def _estimator(name: str, X: pd.DataFrame, feature_types: dict[str, str], seed: 
         return Pipeline([
             ("preprocess", _preprocessor(X, feature_types, scale=True)),
             ("model", LogisticRegression(C=0.01, random_state=seed, max_iter=1000, class_weight="balanced")),
+        ])
+    if name == "logistic_regression_pairwise_interactions":
+        return Pipeline([
+            ("preprocess", _interaction_preprocessor(X, feature_types)),
+            ("interactions", PolynomialFeatures(degree=2, interaction_only=True, include_bias=False)),
+            ("model", LogisticRegression(random_state=seed, max_iter=1000, class_weight="balanced")),
         ])
     if name == "random_forest_shallow":
         return Pipeline([

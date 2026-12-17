@@ -75,6 +75,7 @@ def test_saved_test_calibration_returns_probability_quality_metrics():
     "logistic_regression_weak_l2",
     "logistic_regression_strong_l2",
     "logistic_regression_very_strong_l2",
+    "logistic_regression_pairwise_interactions",
     "random_forest_shallow",
     "random_forest_depth6",
     "random_forest_leaf5",

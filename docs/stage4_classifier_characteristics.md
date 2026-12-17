@@ -15,12 +15,15 @@ only on each task's saved training partition. Five-fold inner cross-validation
 was used for configuration comparisons; the saved test partitions below are a
 descriptive check, not data used to choose a configuration.
 
-The new configurations were specified before this run:
+The original controlled configurations were specified before their benchmark
+runs. The pairwise-interaction Logistic Regression was a later, explicitly
+exploratory mechanism check and was not added to the meta-selector:
 
 | Model family | Default configuration | Controlled alternate | What the contrast probes |
 |---|---|---|---|
 | GaussianNB | default variance smoothing | `var_smoothing=1e-7` | Sensitivity to noisy class-conditional variance estimates. |
 | Logistic Regression | L2 regularization, `C=1` | `C=10`, `C=0.1`, and `C=0.01` | Whether either less or substantially more coefficient shrinkage changes an additive model's generalization. |
+| Logistic Regression | additive encoded predictors | additive terms plus all pairwise encoded-feature interactions | Whether explicit pairwise effects reproduce tree-model behavior. |
 | Random Forest | 200 unrestricted trees | 200 trees, `max_depth=6`, `min_samples_leaf=5` | Whether lower-complexity nonlinear rules generalize better than deeper trees. |
 | XGBoost | — | 200 shallow boosted trees | Whether sequential low-order tree effects improve ranking beyond an additive model. |
 
@@ -39,6 +42,7 @@ specificity.
 | Logistic Regression, weaker L2 (`C=10`) | 0.7171 | 0.3750 | 0.6646 |
 | Logistic Regression, stronger L2 | 0.7171 | 0.3749 | 0.6648 |
 | Logistic Regression, much stronger L2 (`C=0.01`) | 0.7165 | 0.3731 | 0.6649 |
+| Logistic Regression, all pairwise encoded-feature interactions | 0.7144 | 0.3722 | 0.6605 |
 | Random Forest | 0.6587 | 0.3188 | 0.6023 |
 | Random Forest, shallow/regularized | 0.7151 | 0.3793 | 0.6628 |
 | XGBoost, shallow | 0.7149 | 0.3790 | 0.5663 |
@@ -98,7 +102,29 @@ the data-generating process is linear; rather, within this predictor set and
 sample-size regime, `C=1` is already near a performance plateau. A shallow forest
 still has similar ranking performance.
 
-### 3. GaussianNB's limitation is unlikely to be fixed by this smoothing change
+### 3. Pairwise interactions alone do not reproduce the forest pattern
+
+To test whether the forest's relative advantage could be explained simply by
+explicit pairwise effects, we fit an additional L2-regularized Logistic
+Regression containing all pairwise interactions among the fold-locally encoded
+predictors. The representation was kept sparse, and interactions were created
+inside each training fold. This model did not improve on the additive Logistic
+Regression: mean saved-test ROC-AUC was 0.7144 rather than 0.7171, and it had a
+higher saved-test ROC-AUC on 42 of 108 tasks. Its mean inner-CV ROC-AUC
+difference from additive Logistic Regression was -0.0032.
+
+Moreover, the interaction model's relative inner-CV performance was negatively
+associated with pairwise feature MI (-0.434; release-bootstrap interval
+[-0.582, -0.249]), conditional feature MI given target (-0.415; [-0.617,
+-0.189]), and conditional feature-target MI (-0.416; [-0.563, -0.252]). Mean
+feature entropy had no stable association (-0.090; [-0.230, 0.079]). Thus, this
+bounded check does not support the simple explanation that the shallow forest's
+relative advantage arises merely from omission of pairwise terms by Logistic
+Regression. It remains compatible with nonlinear thresholds, selective rather
+than exhaustive interactions, higher-order structure, or the variance reduction
+supplied by tree ensembling.
+
+### 4. GaussianNB's limitation is unlikely to be fixed by this smoothing change
 
 The two GaussianNB configurations have identical aggregate results to four
 decimal places. Thus, for this specific alternate smoothing value, unstable
@@ -120,7 +146,7 @@ confident probabilities that are penalized heavily when wrong. This is
 consistent with overconfidence from repeated related evidence, but does not by
 itself establish that feature dependence is its sole cause.
 
-### 4. XGBoost separates ranking from hard-decision performance
+### 5. XGBoost separates ranking from hard-decision performance
 
 Shallow XGBoost has ranking metrics comparable to the shallow forest and
 Logistic Regression, but its balanced accuracy is much lower at the default
