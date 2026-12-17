@@ -4,7 +4,7 @@ import pytest
 
 from survey_ml.benchmarking import benchmark_task
 from survey_ml.classification.build import build_task
-from survey_ml.meta_selection import META_FEATURE_COLUMNS, build_examples, fit_logistic_selector
+from survey_ml.meta_selection import META_FEATURE_COLUMNS, build_examples, build_task_examples, evaluate_by_source_group, fit_logistic_selector
 from survey_ml.metafeatures import calculate
 
 
@@ -42,6 +42,49 @@ def test_requested_metafeatures_and_fold_benchmarks_use_training_partition():
     assert set(scores.classifier) == {"random_forest", "gaussian_nb"}
     assert scores.roc_auc.between(0, 1).all()
     assert set(features) >= set(META_FEATURE_COLUMNS)
+    logistic_scores, _ = benchmark_task(task, folds=4, seed=7, classifiers=("logistic_regression",))
+    assert set(logistic_scores.classifier) == {"logistic_regression"}
+    assert logistic_scores.roc_auc.between(0, 1).all()
+
+
+def test_threshold_selection_is_fold_safe_and_uses_no_saved_test_labels():
+    from survey_ml.benchmarking.core import thresholded_balanced_accuracy
+
+    folds, test = thresholded_balanced_accuracy(_task(), "xgboost_shallow", folds=4, seed=7)
+    assert len(folds) == 4
+    assert folds.threshold.between(0, 1).all()
+    assert folds.balanced_accuracy.between(0, 1).all()
+    assert test["threshold"] >= 0 and test["threshold"] <= 1
+    assert test["balanced_accuracy"] >= 0 and test["balanced_accuracy"] <= 1
+    assert test["test_rows"] == len(_task().partition("test")[0])
+
+
+def test_saved_test_calibration_returns_probability_quality_metrics():
+    from survey_ml.benchmarking.core import evaluate_test_calibration
+
+    result = evaluate_test_calibration(_task(), "gaussian_nb", seed=7)
+    assert result["test_rows"] == len(_task().partition("test")[0])
+    assert 0 <= result["positive_prevalence"] <= 1
+    assert result["brier_score"] >= 0
+    assert result["log_loss"] >= 0
+    assert 0 <= result["extreme_probability_rate"] <= 1
+
+
+@pytest.mark.parametrize("classifier", [
+    "gaussian_nb_smoothed",
+    "logistic_regression_weak_l2",
+    "logistic_regression_strong_l2",
+    "logistic_regression_very_strong_l2",
+    "random_forest_shallow",
+    "random_forest_depth6",
+    "random_forest_leaf5",
+    "xgboost_shallow",
+])
+def test_candidate_configurations_fit_synthetic_task(classifier):
+    """Each documented candidate must work through the fold-safe benchmark path."""
+    scores, _ = benchmark_task(_task(), folds=4, seed=7, classifiers=(classifier,))
+    assert set(scores.classifier) == {classifier}
+    assert scores.roc_auc.between(0, 1).all()
 
 
 def test_logistic_selector_wires_valid_binary_examples():
@@ -56,6 +99,134 @@ def test_logistic_selector_wires_valid_binary_examples():
     examples = build_examples(performance, descriptors)
     _, result = fit_logistic_selector(examples)
     assert set(result.selector_prediction_in_sample) <= {"random_forest", "gaussian_nb"}
+
+
+def test_balanced_accuracy_can_define_selector_winners():
+    descriptors = pd.DataFrame([{"dataset_id": "a", "source_group_id": "a", "fold": 1,
+                                 **{name: float(i) for i, name in enumerate(META_FEATURE_COLUMNS)}},
+                                {"dataset_id": "b", "source_group_id": "b", "fold": 1,
+                                 **{name: float(i + 1) for i, name in enumerate(META_FEATURE_COLUMNS)}}])
+    performance = pd.DataFrame([
+        {"dataset_id": "a", "fold": 1, "classifier": "random_forest", "roc_auc": .8, "balanced_accuracy": .6},
+        {"dataset_id": "a", "fold": 1, "classifier": "gaussian_nb", "roc_auc": .7, "balanced_accuracy": .7},
+        {"dataset_id": "b", "fold": 1, "classifier": "random_forest", "roc_auc": .6, "balanced_accuracy": .8},
+        {"dataset_id": "b", "fold": 1, "classifier": "gaussian_nb", "roc_auc": .7, "balanced_accuracy": .7},
+    ])
+    examples = build_examples(performance, descriptors, selection_metric="balanced_accuracy")
+    assert examples.set_index("dataset_id").winner.to_dict() == {"a": "gaussian_nb", "b": "random_forest"}
+    assert set(examples.selection_metric) == {"balanced_accuracy"}
+
+
+def test_task_examples_and_source_group_evaluation_hold_out_complete_groups():
+    rows, descriptors = [], []
+    for group, winners in {"release_a": ("random_forest", "gaussian_nb"),
+                           "release_b": ("random_forest", "gaussian_nb"),
+                           "release_c": ("random_forest", "gaussian_nb")}.items():
+        for index, winner in enumerate(winners):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index) for name in META_FEATURE_COLUMNS}})
+            for classifier in ("random_forest", "gaussian_nb"):
+                rows.append({"dataset_id": dataset_id, "source_group_id": group, "classifier": classifier,
+                             "balanced_accuracy": .8 if classifier == winner else .6})
+    examples = build_task_examples(pd.DataFrame(rows), pd.DataFrame(descriptors), selection_metric="balanced_accuracy")
+    predictions, summary = evaluate_by_source_group(examples)
+    assert len(predictions) == len(examples) == 6
+    assert set(predictions.held_out_source_group_id) == {"release_a", "release_b", "release_c"}
+    assert summary["source_groups"] == 3 and summary["tasks"] == 6
+
+
+def test_grouped_evaluation_reports_one_class_training_as_infeasible():
+    rows = []
+    for group, winner in (("release_a", "random_forest"), ("release_b", "gaussian_nb"), ("release_c", "gaussian_nb")):
+        rows.append({"dataset_id": group, "source_group_id": group, "winner": winner,
+                     **{name: .1 for name in META_FEATURE_COLUMNS}})
+    from survey_ml.meta_selection.core import SelectorUnavailable
+    with pytest.raises(SelectorUnavailable, match="lacks all candidate winner classes"):
+        evaluate_by_source_group(pd.DataFrame(rows))
+
+
+def test_task_examples_and_grouped_evaluation_support_three_candidates():
+    rows, descriptors = [], []
+    classifiers = ("logistic_regression", "random_forest_shallow", "xgboost_shallow")
+    for group, winners in {"release_a": classifiers, "release_b": classifiers, "release_c": classifiers}.items():
+        for index, winner in enumerate(winners):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index) for name in META_FEATURE_COLUMNS}})
+            for classifier in classifiers:
+                rows.append({"dataset_id": dataset_id, "source_group_id": group, "classifier": classifier,
+                             "roc_auc": .8 if classifier == winner else .6})
+    examples = build_task_examples(pd.DataFrame(rows), pd.DataFrame(descriptors), classifiers=classifiers)
+    predictions, summary = evaluate_by_source_group(examples, classifiers=classifiers)
+    assert len(predictions) == len(examples) == 9
+    assert set(predictions.selector_prediction).issubset(classifiers)
+    assert set(summary["candidate_classifiers"]) == set(classifiers)
+    for classifier in classifiers:
+        assert f"selector_probability_{classifier}" in predictions
+
+
+def test_task_examples_and_grouped_evaluation_support_four_candidates():
+    rows, descriptors = [], []
+    classifiers = ("gaussian_nb", "logistic_regression", "random_forest_shallow", "xgboost_shallow")
+    for group, winners in {"release_a": classifiers, "release_b": classifiers, "release_c": classifiers}.items():
+        for index, winner in enumerate(winners):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index) for name in META_FEATURE_COLUMNS}})
+            for classifier in classifiers:
+                rows.append({"dataset_id": dataset_id, "source_group_id": group, "classifier": classifier,
+                             "roc_auc": .8 if classifier == winner else .6})
+    examples = build_task_examples(pd.DataFrame(rows), pd.DataFrame(descriptors), classifiers=classifiers)
+    predictions, summary = evaluate_by_source_group(examples, classifiers=classifiers)
+    assert len(predictions) == len(examples) == 12
+    assert set(predictions.selector_prediction).issubset(classifiers)
+    assert set(summary["candidate_classifiers"]) == set(classifiers)
+
+
+def test_grouped_evaluation_can_return_standardized_selector_coefficients():
+    rows, descriptors = [], []
+    classifiers = ("gaussian_nb", "logistic_regression", "random_forest_shallow", "xgboost_shallow")
+    for group, winners in {"release_a": classifiers, "release_b": classifiers, "release_c": classifiers}.items():
+        for index, winner in enumerate(winners):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index) for name in META_FEATURE_COLUMNS}})
+            for classifier in classifiers:
+                rows.append({"dataset_id": dataset_id, "source_group_id": group, "classifier": classifier,
+                             "roc_auc": .8 if classifier == winner else .6})
+    examples = build_task_examples(pd.DataFrame(rows), pd.DataFrame(descriptors), classifiers=classifiers)
+    _, _, coefficients = evaluate_by_source_group(examples, classifiers=classifiers, return_coefficients=True)
+    assert len(coefficients) == 3 * len(classifiers) * len(META_FEATURE_COLUMNS)
+    assert set(coefficients.candidate_classifier) == set(classifiers)
+    assert coefficients.standardized_coefficient.notna().all()
+
+
+def test_descriptor_associations_return_group_aware_contrasts():
+    from survey_ml.meta_selection.analysis import descriptor_associations
+
+    descriptors, performance, attributes = [], [], []
+    for group_index, group in enumerate(("release_a", "release_b", "release_c")):
+        for index in range(2):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index + 1 + group_index / 10 + group_index * index / 100)
+                                   for name in META_FEATURE_COLUMNS}})
+            attributes.append({"dataset_id": dataset_id,
+                               "target_family": "asthma" if index == 0 else "diabetes",
+                               "predictor_count": 6 if index == 0 else 10})
+            performance.extend([
+                {"dataset_id": dataset_id, "source_group_id": group, "classifier": "logistic_regression", "roc_auc": .6},
+                {"dataset_id": dataset_id, "source_group_id": group, "classifier": "random_forest_shallow",
+                 "roc_auc": .5 + .06 * index + .01 * group_index + .005 * group_index * index},
+            ])
+    associations, differences = descriptor_associations(pd.DataFrame(performance), pd.DataFrame(descriptors),
+                                                         pd.DataFrame(attributes), reference_classifier="logistic_regression",
+                                                         bootstrap_replicates=100)
+    assert len(associations) == len(META_FEATURE_COLUMNS)
+    assert len(differences) == 6
+    assert set(associations.candidate_classifier) == {"random_forest_shallow"}
+    assert associations.source_groups.eq(3).all()
 
 
 def test_quantile_ties_and_descriptors_are_invariant_to_row_order():
@@ -190,7 +361,7 @@ def test_prototype_cli_and_api_preserve_inputs_and_record_reproducibility(tmp_pa
     import sys
     from survey_ml.classification.storage import save_task
     from survey_ml.ingestion.io import sha256
-    from survey_ml.prototype import run
+    from survey_ml.prototype import rerun_selector, run
 
     task = _grouped_task()
     bundle = save_task(task, tmp_path / task.dataset_id)
@@ -216,6 +387,12 @@ def test_prototype_cli_and_api_preserve_inputs_and_record_reproducibility(tmp_pa
         assert sha256(first / name) == report["files"][name]
         pd.testing.assert_frame_equal(pd.read_parquet(first / name), pd.read_parquet(second / name))
     assert json.loads((second / "metadata.json").read_text())["git_revision"] == report["git_revision"]
+    selector = tmp_path / "balanced_selector"
+    selector_report = rerun_selector(first, selector, selection_metric="balanced_accuracy")
+    assert selector_report["artifact"] == "selector_rerun"
+    assert selector_report["selection_metric"] == "balanced_accuracy"
+    assert selector_report["source_inputs"]["fold_performance.parquet"] == report["files"]["fold_performance.parquet"]
+    assert len(pd.read_parquet(selector / "meta_examples.parquet")) == 3
     with pytest.raises(ValueError, match="already exists"):
         run([bundle], first, folds=3)
 

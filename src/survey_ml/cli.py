@@ -51,12 +51,65 @@ def main(argv: list[str] | None = None) -> int:
     prototype.add_argument("--output-dir", type=Path, required=True)
     prototype.add_argument("--folds", type=int, default=5)
     prototype.add_argument("--seed", type=int, default=42)
+    prototype.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), default="roc_auc")
+    selector = commands.add_parser("rerun-selector", help="Fit a selector from saved Stage 4 benchmark artifacts")
+    selector.add_argument("--prototype-dir", type=Path, required=True)
+    selector.add_argument("--output-dir", type=Path, required=True)
+    selector.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), required=True)
+    grouped_selector = commands.add_parser("evaluate-selector", help="Evaluate a selector on held-out survey-release groups")
+    grouped_selector.add_argument("--task-collection-dir", type=Path, required=True)
+    grouped_selector.add_argument("--prototype-dir", type=Path, required=True)
+    grouped_selector.add_argument("--output-dir", type=Path, required=True)
+    grouped_selector.add_argument("--selection-metric", choices=("roc_auc", "balanced_accuracy"), required=True)
+    grouped_selector.add_argument("--feature-set", choices=("all", "hypothesis_core"), default="all")
+    grouped_selector.add_argument("--classifier-set", choices=("rf_nb", "lr_nb", "lr_shallow_rf_xgboost", "all_four"), default="rf_nb")
+    grouped_selector.add_argument("--additional-performance-dir", type=Path, action="append")
+    grouped_selector.add_argument("--descriptor-artifact-dir", type=Path,
+                                  help="Existing checksum-verified grouped-evaluation artifact whose task descriptors may be reused")
+    extra_benchmark = commands.add_parser("benchmark-classifier", help="Benchmark one additional classifier over a task collection")
+    extra_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
+    extra_benchmark.add_argument("--output-dir", type=Path, required=True)
+    extra_benchmark.add_argument("--classifier", choices=("logistic_regression", "logistic_regression_weak_l2",
+                                                            "logistic_regression_strong_l2", "logistic_regression_very_strong_l2",
+                                                            "gaussian_nb_smoothed", "random_forest_shallow", "random_forest_depth6",
+                                                            "random_forest_leaf5",
+                                                            "xgboost_shallow"), required=True)
+    extra_benchmark.add_argument("--folds", type=int, default=5)
+    extra_benchmark.add_argument("--seed", type=int, default=42)
+    calibration = commands.add_parser("evaluate-calibration", help="Evaluate saved-test probability quality for pre-specified classifiers")
+    calibration.add_argument("--task-collection-dir", type=Path, required=True)
+    calibration.add_argument("--output-dir", type=Path, required=True)
+    calibration.add_argument("--classifier", choices=("gaussian_nb", "logistic_regression", "random_forest_shallow", "xgboost_shallow"),
+                             action="append", required=True)
+    calibration.add_argument("--seed", type=int, default=42)
+    threshold_benchmark = commands.add_parser("benchmark-threshold", help="Evaluate fold-safe probability threshold selection for one classifier")
+    threshold_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
+    threshold_benchmark.add_argument("--output-dir", type=Path, required=True)
+    threshold_benchmark.add_argument("--classifier", choices=("xgboost_shallow",), required=True)
+    threshold_benchmark.add_argument("--folds", type=int, default=5)
+    threshold_benchmark.add_argument("--seed", type=int, default=42)
+    associations = commands.add_parser("analyze-meta-associations", help="Associate task meta-features with relative base-classifier performance")
+    associations.add_argument("--task-collection-dir", type=Path, required=True)
+    associations.add_argument("--descriptor-artifact-dir", type=Path, required=True)
+    associations.add_argument("--performance-dir", type=Path, action="append", required=True)
+    associations.add_argument("--output-dir", type=Path, required=True)
+    associations.add_argument("--reference-classifier", default="logistic_regression")
+    associations.add_argument("--metric", choices=("roc_auc", "average_precision", "balanced_accuracy"), default="roc_auc")
+    associations.add_argument("--seed", type=int, default=42)
+    associations.add_argument("--bootstrap-replicates", type=int, default=1000)
     from survey_ml.classification.cli import COMMANDS, add_commands, execute
     add_commands(commands)
     workflow = commands.add_parser("run-pipeline", help="Run Stages 1-3 from local sources into a fresh directory")
     workflow.add_argument("--survey-config", type=Path, required=True)
     workflow.add_argument("--task-config", type=Path, required=True)
     workflow.add_argument("--output-dir", type=Path, required=True)
+    release_workflow = commands.add_parser(
+        "run-release-pipeline",
+        help="Run Stages 1-2 once, then build multiple tasks for one survey release",
+    )
+    release_workflow.add_argument("--survey-config", type=Path, required=True)
+    release_workflow.add_argument("--task-config", type=Path, action="append", required=True)
+    release_workflow.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     logging.basicConfig(level=args.log_level, format="%(levelname)s %(name)s: %(message)s")
     if args.command == "run-pipeline":
@@ -68,13 +121,87 @@ def main(argv: list[str] | None = None) -> int:
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Workflow: %s", exc)
             return 2
+    if args.command == "run-release-pipeline":
+        from survey_ml.workflow import run_release_pipeline
+        try:
+            _, path = run_release_pipeline(args.survey_config, args.task_config, args.output_dir)
+            print(f"Release workflow verified: {path}")
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Release workflow: %s", exc)
+            return 2
     if args.command == "run-prototype":
         from survey_ml.prototype import run
         try:
-            print(json.dumps(run(args.task_dir, args.output_dir, folds=args.folds, seed=args.seed), indent=2))
+            print(json.dumps(run(args.task_dir, args.output_dir, folds=args.folds, seed=args.seed,
+                                 selection_metric=args.selection_metric), indent=2))
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Stage 4 prototype: %s", exc)
+            return 2
+    if args.command == "rerun-selector":
+        from survey_ml.prototype import rerun_selector
+        try:
+            print(json.dumps(rerun_selector(args.prototype_dir, args.output_dir,
+                                            selection_metric=args.selection_metric), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Stage 4 selector rerun: %s", exc)
+            return 2
+    if args.command == "evaluate-selector":
+        from survey_ml.meta_selection.runner import run_grouped_evaluation
+        try:
+            candidate_sets = {"rf_nb": ("random_forest", "gaussian_nb"),
+                              "lr_nb": ("logistic_regression", "gaussian_nb"),
+                              "lr_shallow_rf_xgboost": ("logistic_regression", "random_forest_shallow", "xgboost_shallow"),
+                              "all_four": ("gaussian_nb", "logistic_regression", "random_forest_shallow", "xgboost_shallow")}
+            print(json.dumps(run_grouped_evaluation(args.task_collection_dir, args.prototype_dir, args.output_dir,
+                                                    selection_metric=args.selection_metric,
+                                                    feature_set=args.feature_set, classifiers=candidate_sets[args.classifier_set],
+                                                    additional_performance_dirs=args.additional_performance_dir,
+                                                    descriptor_artifact_dir=args.descriptor_artifact_dir), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Grouped selector evaluation: %s", exc)
+            return 2
+    if args.command == "benchmark-classifier":
+        from survey_ml.benchmarking.runner import run_classifier_collection
+        try:
+            print(json.dumps(run_classifier_collection(args.task_collection_dir, args.output_dir,
+                                                       classifier=args.classifier, folds=args.folds, seed=args.seed), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Additional classifier benchmark: %s", exc)
+            return 2
+    if args.command == "evaluate-calibration":
+        from survey_ml.benchmarking.runner import run_calibration_collection
+        try:
+            print(json.dumps(run_calibration_collection(args.task_collection_dir, args.output_dir,
+                                                        classifiers=tuple(args.classifier), seed=args.seed), indent=2))
+            return 0
+        except (ValueError, ConfigurationError) as exc:
+            LOGGER.error("Calibration evaluation: %s", exc)
+            return 2
+    if args.command == "benchmark-threshold":
+        from survey_ml.benchmarking.runner import run_threshold_collection
+        try:
+            print(json.dumps(run_threshold_collection(args.task_collection_dir, args.output_dir,
+                                                       classifier=args.classifier, folds=args.folds, seed=args.seed), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Threshold benchmark: %s", exc)
+            return 2
+    if args.command == "analyze-meta-associations":
+        from survey_ml.meta_selection.analysis_runner import run_descriptor_associations
+        try:
+            print(json.dumps(run_descriptor_associations(args.task_collection_dir, args.descriptor_artifact_dir,
+                                                         args.performance_dir, args.output_dir,
+                                                         reference_classifier=args.reference_classifier,
+                                                         metric=args.metric, seed=args.seed,
+                                                         bootstrap_replicates=args.bootstrap_replicates), indent=2))
+            return 0
+        except (ValueError, OSError, KeyError) as exc:
+            LOGGER.error("Meta-feature association analysis: %s", exc)
             return 2
     if args.command in COMMANDS or (args.command == "run" and args.stage == "classification"):
         try:

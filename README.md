@@ -2,9 +2,12 @@
 
 Python 3.11+ pipeline for graduate research on dataset characteristics and classifier
 selection. **Stages 1–3** provide ingestion, documentation/harmonization, and reusable
-classification tasks. A limited **Stage 4 prototype** adds eight information-theoretic
-descriptors, Random Forest/GaussianNB benchmarking, and an optional in-sample logistic
-selector. It does not establish whether meta-features improve classifier selection.
+classification tasks. **Stage 4** calculates eight information-theoretic descriptors,
+benchmarks GaussianNB, Logistic Regression, shallow Random Forest, and shallow XGBoost,
+and evaluates a logistic meta-classifier with complete survey releases held out. The
+current experiments are exploratory: they test whether descriptors are *associated*
+with relative classifier performance, not whether they cause it or improve selection
+beyond a fixed baseline.
 
 The current collection has **54 six-predictor datasets and 54 paired ten-predictor datasets**. Each of 11 NHANES cycles
 and seven NHIS years contributes both predictor sets for diabetes, hypertension and
@@ -216,6 +219,19 @@ DataFrame edits or choosing the newest manifest heuristically. Each destination 
 `configs/`, and `workflow.json`. Repeat with new directories to verify reproducibility.
 Generated configs make the individual stage calls reviewable and repeatable.
 
+When several prediction questions use the same survey release and predictor set,
+prepare that release once and pass each reviewed task definition to
+`run-release-pipeline`. It binds every task to the fresh Stage 1 and Stage 2
+artifacts created in that output directory; it does not rely on dated manifests in
+the task templates.
+
+```powershell
+.\.venv\Scripts\survey-ml.exe run-release-pipeline --survey-config configs/nhanes_1999_2000_core6.toml --task-config configs/classification/nhanes_1999_2000_diabetes_core6.toml --task-config configs/classification/nhanes_1999_2000_hypertension_core6.toml --task-config configs/classification/nhanes_1999_2000_asthma_core6.toml --output-dir data/reproductions/nhanes_1999_2000_core6_all_targets
+```
+
+Use a new output directory for every run. The resulting `workflow.json` contains a
+`task_bundles` mapping from each dataset ID to its saved classification bundle.
+
 ### Prepare and load a dataset from Python
 
 `survey_ml.workflow.run_pipeline()` is the preparation API used by the
@@ -419,14 +435,26 @@ keep paired versions together for meta-level evaluation. See the
 [release guide](docs/prediction_questions.md) and
 [verified ten-predictor inventory](docs/inventories/extended10_verified.json).
 
-### Where to implement remaining functionality
+### Stage 4 experiments and reproduction
 
-The Stage 4 prototype now benchmarks Random Forest and GaussianNB, calculates
-the documented information-theoretic descriptors on fold-training data, and can
-fit a logistic selector from the resulting fold-level records. The example below
-uses two current six-predictor diabetes tasks. You can supply other prepared bundles
-by repeating `--task-dir`. Selector predictions are evaluated on the same fold
-records used to fit the selector, regardless of how many releases you supply.
+Stage 4 uses only completed Stage 3 task bundles. The expanded experiment uses
+108 independently constructed binary tasks: 18 survey releases, three
+diagnosis-history targets, and the two reviewed predictor sets. The task bundles,
+raw sources, and generated results are deliberately excluded from Git. Build the
+bundles first using the Stage 1–3 release workflow above; use a new output directory
+for every run.
+
+Install the optional dependencies before running the expanded experiment:
+
+```sh
+python -m pip install -e '.[dev,models,report]'
+```
+
+The original two-classifier prototype remains useful as a small end-to-end check.
+It benchmarks Random Forest and GaussianNB, calculates fold-local descriptors, and
+can fit an explicitly **in-sample** logistic selector from the resulting fold records.
+The example below uses two six-predictor diabetes tasks. Supply other prepared bundles
+by repeating `--task-dir`.
 
 With completed task bundles available locally, run it into a new output directory:
 
@@ -447,11 +475,95 @@ for the corrected discretization and reproducibility contract. The
 retired task definitions. Earlier numbers in [the historical results](docs/stage4_results.md)
 predate these fixes and should not be used as the current descriptor results.
 
-Preparation, task loading and the prototype's result writers/evaluation are usable
-today. Remaining work includes simple/statistical descriptors, equivalent number
-of variables, noise–signal ratio, configurable classifier experiments, persisted
-selector models, independent source-group-aware meta-level evaluation and comparisons
-against selection baselines. The existing selector only reports in-sample predictions.
+For the full 108-task analysis, put the release-workflow outputs under one task
+collection directory (shown below as `data/reproductions/local_task_collection`).
+Run the commands in order, replacing output paths with fresh directories. Each
+command records its settings, checksums, assignments, and dependency information in
+its output artifact.
+
+```sh
+# 1. Baseline GaussianNB and Random Forest; also computes fold-local descriptors.
+task_args=()
+for task in data/reproductions/local_task_collection/*/classification/*(/); do
+  task_args+=(--task-dir "$task")
+done
+python -m survey_ml run-prototype \
+  "${task_args[@]}" \
+  --output-dir data/reproductions/stage4_base \
+  --folds 5 --seed 42
+
+# 2. Additional base classifiers and controlled Random Forest ablations.
+for classifier in logistic_regression random_forest_shallow xgboost_shallow \
+  random_forest_depth6 random_forest_leaf5; do
+  python -m survey_ml benchmark-classifier \
+    --task-collection-dir data/reproductions/local_task_collection \
+    --output-dir "data/reproductions/stage4_${classifier}" \
+    --classifier "$classifier" --folds 5 --seed 42
+done
+
+# 3. Select XGBoost's hard-decision threshold using training out-of-fold scores only.
+python -m survey_ml benchmark-threshold \
+  --task-collection-dir data/reproductions/local_task_collection \
+  --output-dir data/reproductions/stage4_xgboost_threshold \
+  --classifier xgboost_shallow --folds 5 --seed 42
+
+# 4. Evaluate the four-candidate logistic selector on whole held-out releases.
+python -m survey_ml evaluate-selector \
+  --task-collection-dir data/reproductions/local_task_collection \
+  --prototype-dir data/reproductions/stage4_base \
+  --additional-performance-dir data/reproductions/stage4_logistic_regression \
+  --additional-performance-dir data/reproductions/stage4_random_forest_shallow \
+  --additional-performance-dir data/reproductions/stage4_xgboost_shallow \
+  --output-dir data/reproductions/stage4_grouped_selector \
+  --selection-metric roc_auc --classifier-set all_four
+
+# 5. Associate training-partition descriptors with relative inner-CV ROC-AUC.
+python -m survey_ml analyze-meta-associations \
+  --task-collection-dir data/reproductions/local_task_collection \
+  --descriptor-artifact-dir data/reproductions/stage4_grouped_selector \
+  --performance-dir data/reproductions/stage4_base \
+  --performance-dir data/reproductions/stage4_logistic_regression \
+  --performance-dir data/reproductions/stage4_random_forest_shallow \
+  --performance-dir data/reproductions/stage4_xgboost_shallow \
+  --output-dir data/reproductions/stage4_meta_associations \
+  --reference-classifier logistic_regression --metric roc_auc \
+  --seed 42 --bootstrap-replicates 1000
+
+# The Random Forest ablation uses the default forest as its reference candidate.
+python -m survey_ml analyze-meta-associations \
+  --task-collection-dir data/reproductions/local_task_collection \
+  --descriptor-artifact-dir data/reproductions/stage4_grouped_selector \
+  --performance-dir data/reproductions/stage4_base \
+  --performance-dir data/reproductions/stage4_random_forest_depth6 \
+  --performance-dir data/reproductions/stage4_random_forest_leaf5 \
+  --output-dir data/reproductions/stage4_rf_ablation_meta_associations \
+  --reference-classifier random_forest --metric roc_auc \
+  --seed 42 --bootstrap-replicates 1000
+
+# 6. Create figures and LaTeX/CSV tables from those fresh artifacts.
+python scripts/generate_stage4_report_artifacts.py \
+  --reproductions-dir data/reproductions \
+  --base-dir stage4_base \
+  --logistic-dir stage4_logistic_regression \
+  --shallow-rf-dir stage4_random_forest_shallow \
+  --xgboost-dir stage4_xgboost_shallow \
+  --depth6-dir stage4_random_forest_depth6 \
+  --leaf5-dir stage4_random_forest_leaf5 \
+  --threshold-dir stage4_xgboost_threshold \
+  --association-dir stage4_meta_associations \
+  --rf-ablation-association-dir stage4_rf_ablation_meta_associations \
+  --selector-dir stage4_grouped_selector \
+  --output-dir data/reproductions/stage4_report_artifacts
+```
+
+The shell loop in step 1 uses zsh's `*(/)` directory filter. In Bash, replace the
+loop header with `for task in data/reproductions/local_task_collection/*/classification/*; do`
+and ensure that directory contains only task directories. The full interpretation,
+expected artifact names, controlled ablations, and report-figure procedure are in
+[Stage 4 classifier characteristics](docs/stage4_classifier_characteristics.md).
+The generated numbers are descriptive; report release-held-out selector results
+against fixed-model baselines, and do not treat the 108 related task rows as
+independent samples.
 
 The Stage 4 Python APIs are:
 
@@ -478,8 +590,8 @@ Source-group equality compares identifier values rather than Pandas string dtype
 | Directory | Teammate responsibility | Expected inputs and outputs |
 |---|---|---|
 | `src/survey_ml/metafeatures/` | Information-theoretic descriptors | Training fold X/y and feature types -> named descriptor values |
-| `src/survey_ml/benchmarking/` | Random Forest/GaussianNB training and evaluation | Classification tasks -> fold-level comparable performance results |
-| `src/survey_ml/meta_selection/` | Logistic prototype selector | Task-fold descriptors plus classifier results -> selector examples/predictions |
+| `src/survey_ml/benchmarking/` | Base-classifier training, evaluation, and threshold checks | Classification tasks -> fold-level comparable performance results |
+| `src/survey_ml/meta_selection/` | Logistic selector and descriptor associations | Task descriptors plus classifier results -> selection/association artifacts |
 
 The upstream packages `ingestion/`, `harmonization/`, and `classification/` are
 implemented. Consume their public classification interface rather than duplicating
@@ -490,10 +602,9 @@ Shared files such as `__main__.py`, `cli.py`, `config.py`, and `workflow.py` liv
 the **parent `src/survey_ml/` directory**, not inside `metafeatures/`:
 
 - `__main__.py` enables `python -m survey_ml`.
-- `cli.py` routes terminal commands. It recognizes the future stage names
-  `metafeatures`, `benchmarking`, and `meta-selection`, but currently rejects them
-  as unimplemented. The combined prototype is available through `run-prototype`;
-  separate stage command dispatch remains future work.
+- `cli.py` routes terminal commands. `run-prototype` runs the baseline pair;
+  `benchmark-classifier`, `benchmark-threshold`, `evaluate-selector`, and
+  `analyze-meta-associations` run the expanded Stage 4 experiment.
 - `config.py` handles existing configuration loading/validation. Add explicit
   validation for new experiment settings as needed.
 - `workflow.py` currently coordinates only Stages 1-3. Downstream orchestration
@@ -615,7 +726,7 @@ Logs contain aggregate information, not respondent records. Error cases exit non
 | Task/configuration not found | Run from the project root or supply explicit paths; task data are not included in Git. |
 | Output directory already exists | Choose a fresh run directory. Preserve prior bundles for comparison. |
 | Task checksum mismatch | Restore or reproduce the complete bundle; do not edit checksums to accept changed files. |
-| A later stage says "not implemented" | Use `run-prototype` for the implemented Stage 4 workflow; separate `run metafeatures`, `run benchmarking`, and `run meta-selection` dispatch is not implemented. |
+| A Stage 4 command is unavailable | Use the explicit Stage 4 commands above (`run-prototype`, `benchmark-classifier`, `benchmark-threshold`, `evaluate-selector`, and `analyze-meta-associations`); the older `run metafeatures`, `run benchmarking`, and `run meta-selection` aliases are not implemented. |
 
 ## Scientific scope and further reading
 

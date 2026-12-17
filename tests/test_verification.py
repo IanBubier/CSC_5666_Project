@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import tomllib
 
 import pandas as pd
 import pytest
@@ -171,6 +172,39 @@ def test_unrelated_csv_entire_public_cli_pipeline(csv_workflow):
     pd.testing.assert_frame_equal(a.X,configured.X,check_exact=True)
     with pytest.raises(TaskError,match='not configured'):
         load_task_by_id('absent_task',config_dir=config_dir)
+
+
+def test_release_workflow_prepares_once_for_multiple_tasks(csv_workflow):
+    """Multiple task templates bind to one freshly produced Stage 2 manifest."""
+    from survey_ml.workflow import run_release_pipeline
+    from survey_ml.classification.settings import load_definition
+
+    root = csv_workflow
+    alternate, _ = load_definition(root / "task.toml")
+    alternate["task"]["dataset_id"] = "external_status_copy"
+    write_toml(root / "task_copy.toml", alternate)
+
+    report, report_path = run_release_pipeline(
+        root / "source.toml",
+        [root / "task.toml", root / "task_copy.toml"],
+        root / "release_prepared",
+    )
+
+    assert report["status"] == "success"
+    assert report_path.exists()
+    assert set(report["task_bundles"]) == {"external_status", "external_status_copy"}
+    assert len(report["tasks"]) == 2
+    for dataset_id, bundle in report["task_bundles"].items():
+        assert load_task_by_id(dataset_id, Path(bundle).parent).dataset_id == dataset_id
+    generated = root / "release_prepared/configs"
+    first = generated / "external_status.toml"
+    second = generated / "external_status_copy.toml"
+    assert first.exists() and second.exists()
+    with first.open("rb") as stream:
+        first_config = tomllib.load(stream)
+    with second.open("rb") as stream:
+        second_config = tomllib.load(stream)
+    assert first_config["source"]["manifest_path"] == second_config["source"]["manifest_path"]
 
 
 def test_csv_workflow_missing_source_fails_with_manifest(csv_workflow):
