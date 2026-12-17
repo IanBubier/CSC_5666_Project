@@ -166,8 +166,14 @@ def build_task_examples(performance: pd.DataFrame, descriptors: pd.DataFrame, *,
 
 
 def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEATURE_COLUMNS,
-                             classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb")) -> tuple[pd.DataFrame, dict]:
-    """Leave one complete source group out when evaluating the selector."""
+                             classifiers: tuple[str, ...] = ("random_forest", "gaussian_nb"),
+                             return_coefficients: bool = False):
+    """Leave one complete source group out when evaluating the selector.
+
+    When requested, also return standardized logistic-regression coefficients from
+    each outer fit.  These are descriptive model weights, not independent
+    association estimates or causal effects.
+    """
     required = {"dataset_id", "source_group_id", "winner", *META_FEATURE_COLUMNS}
     if examples.empty or not required.issubset(examples) or examples.duplicated("dataset_id").any():
         raise MetaSelectionError("Task meta-examples must be nonempty, unique, and complete")
@@ -185,7 +191,7 @@ def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEA
                   if set(examples.loc[examples.source_group_id.astype(str) != group, "winner"]) != set(classifiers)]
     if infeasible:
         raise SelectorUnavailable("Grouped selector training lacks all candidate winner classes when holding out: " + ", ".join(infeasible))
-    rows = []
+    rows, coefficient_rows = [], []
     for group in groups:
         test_mask = examples.source_group_id.astype(str).eq(group)
         train, test = examples.loc[~test_mask], examples.loc[test_mask]
@@ -194,6 +200,21 @@ def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEA
             ("model", LogisticRegression(random_state=42, max_iter=1000, class_weight="balanced")),
         ])
         model.fit(train.loc[:, feature_columns], train.winner)
+        if return_coefficients:
+            fitted_model = model.named_steps["model"]
+            coefficient_matrix = fitted_model.coef_
+            if len(fitted_model.classes_) == 2:
+                coefficient_matrix = np.vstack([-coefficient_matrix[0], coefficient_matrix[0]])
+            for class_index, classifier in enumerate(fitted_model.classes_):
+                for feature_index, feature in enumerate(feature_columns):
+                    coefficient_rows.append({
+                        "held_out_source_group_id": group,
+                        "candidate_classifier": classifier,
+                        "meta_feature": feature,
+                        "standardized_coefficient": float(coefficient_matrix[class_index, feature_index]),
+                        "training_tasks": int(len(train)),
+                        "training_source_groups": int(train.source_group_id.nunique()),
+                    })
         output = test.copy()
         output["held_out_source_group_id"] = group
         output["selector_prediction"] = model.predict(test.loc[:, feature_columns])
@@ -210,4 +231,6 @@ def evaluate_by_source_group(examples: pd.DataFrame, *, feature_columns=META_FEA
         "selection_accuracy": float((predictions.winner == predictions.selector_prediction).mean()),
         "selection_balanced_accuracy": float(balanced_accuracy_score(predictions.winner, predictions.selector_prediction)),
     }
+    if return_coefficients:
+        return predictions, summary, pd.DataFrame(coefficient_rows)
     return predictions, summary

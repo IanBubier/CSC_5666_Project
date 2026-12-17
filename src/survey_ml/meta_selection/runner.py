@@ -146,7 +146,16 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
                                        "task_metafeatures.parquet": sha256(descriptor_table_path)}}
     examples = build_task_examples(task_performance, task_descriptors, selection_metric=selection_metric, classifiers=classifiers)
     environment = _environment()
-    predictions, summary = evaluate_by_source_group(examples, feature_columns=FEATURE_SETS[feature_set], classifiers=classifiers)
+    predictions, summary, coefficients = evaluate_by_source_group(
+        examples, feature_columns=FEATURE_SETS[feature_set], classifiers=classifiers,
+        return_coefficients=True,
+    )
+    coefficient_summary = (coefficients.groupby(["candidate_classifier", "meta_feature"], as_index=False)
+                            .agg(mean_standardized_coefficient=("standardized_coefficient", "mean"),
+                                 median_standardized_coefficient=("standardized_coefficient", "median"),
+                                 standard_deviation=("standardized_coefficient", "std"),
+                                 positive_fit_fraction=("standardized_coefficient", lambda values: float((values > 0).mean())),
+                                 outer_fits=("held_out_source_group_id", "nunique")))
     selected = test_performance.merge(predictions[["dataset_id", "source_group_id", "winner", "selector_prediction"]],
                                       on="dataset_id", validate="many_to_one")
     selected = selected.loc[selected.classifier.eq(selected.selector_prediction)].copy()
@@ -176,6 +185,9 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
         task_descriptors.to_parquet(stage / "task_metafeatures.parquet", index=False)
         examples.to_parquet(stage / "task_meta_examples.parquet", index=False)
         predictions.to_parquet(stage / "grouped_selector_predictions.parquet", index=False)
+        coefficients.to_parquet(stage / "selector_outer_fold_coefficients.parquet", index=False)
+        coefficient_summary.to_parquet(stage / "selector_coefficient_summary.parquet", index=False)
+        coefficient_summary.to_csv(stage / "selector_coefficient_summary.csv", index=False)
         selected.to_parquet(stage / "selected_test_performance.parquet", index=False)
         write_json(stage / "metadata.json", {
             "schema_version": 1, "stage": 4, "artifact": "grouped_selector_evaluation",
@@ -192,10 +204,12 @@ def run_grouped_evaluation(task_collection_dir, prototype_dir, output_dir, *, se
                                            "random_state": 42, "max_iter": 1000, "class_weight": "balanced",
                                            "C": 1.0, "solver": "lbfgs"}},
             **environment,
-            "files": {path.name: sha256(path) for path in sorted(stage.glob("*.parquet"))},
+            "files": {path.name: sha256(path)
+                      for path in sorted([*stage.glob("*.parquet"), *stage.glob("*.csv")])},
             "limitations": ["The saved test partitions evaluate the classifier selected by the outer selector.",
                             "Inner-CV winner labels and full-training meta-features never use saved test observations.",
-                            "Release groups remain few; uncertainty should be reported when interpreting estimates."],
+                            "Release groups remain few; uncertainty should be reported when interpreting estimates.",
+                            "Selector coefficients summarize overlapping outer-training fits; they are descriptive model weights, not independent association estimates or causal effects."],
         })
         stage.replace(output_dir)
     return json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))

@@ -9,7 +9,7 @@ import tempfile
 
 import pandas as pd
 
-from survey_ml.benchmarking.core import _estimator, benchmark_task, evaluate_test, thresholded_balanced_accuracy
+from survey_ml.benchmarking.core import _estimator, benchmark_task, evaluate_test, evaluate_test_calibration, thresholded_balanced_accuracy
 from survey_ml.classification import load_task
 from survey_ml.ingestion.io import sha256, write_json
 from survey_ml.prototype import _bundle_hashes, _environment
@@ -70,6 +70,48 @@ def run_classifier_collection(task_collection_dir, output_dir, *, classifier: st
             "files": {path.name: sha256(path) for path in sorted(stage.glob("*.parquet"))},
             "limitations": ["This artifact benchmarks one additional base classifier.",
                             "It does not retrain or alter prior RF/GaussianNB artifacts."],
+        })
+        stage.replace(output_dir)
+    return json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))
+
+
+def run_calibration_collection(task_collection_dir, output_dir, *, classifiers: tuple[str, ...], seed: int = 42):
+    """Evaluate pre-specified classifiers' probability quality without saving records."""
+    output_dir = Path(output_dir)
+    if output_dir.exists():
+        raise ValueError(f"Calibration output already exists: {output_dir}; choose a new directory")
+    if not classifiers or len(set(classifiers)) != len(classifiers):
+        raise ValueError("Specify one or more distinct classifiers for calibration evaluation")
+    directories = discover_task_directories(task_collection_dir)
+    inputs = [{"path": str(path), "files": _bundle_hashes(path)} for path in directories]
+    tasks = [load_task(path) for path in directories]
+    _estimator(classifiers[0], tasks[0].X, tasks[0].feature_types, seed)
+    environment = _environment()
+    records = []
+    for task in tasks:
+        for classifier in classifiers:
+            records.append(evaluate_test_calibration(task, classifier, seed=seed))
+    calibration = pd.DataFrame(records)
+    for record, task, path in zip(inputs, tasks, directories):
+        if _bundle_hashes(path) != record["files"]:
+            raise ValueError("An input task bundle changed during calibration evaluation; results were not saved")
+        record.update(dataset_id=task.dataset_id, source_group_id=task.metadata["source_group_id"])
+    if _environment()["source_sha256"] != environment["source_sha256"]:
+        raise ValueError("Program source changed during calibration evaluation; results were not saved")
+    output_dir.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".calibration-evaluation-", dir=output_dir.parent) as temporary:
+        stage = Path(temporary) / output_dir.name
+        stage.mkdir()
+        calibration.to_parquet(stage / "test_calibration.parquet", index=False)
+        write_json(stage / "metadata.json", {
+            "schema_version": 1, "stage": 4, "artifact": "test_calibration_evaluation",
+            "classifiers": list(classifiers), "seed": seed, "inputs": inputs,
+            "created_utc": datetime.now(timezone.utc).isoformat(), **environment,
+            "configuration": {"fit": "one model fit on each task's saved training partition",
+                              "evaluation": "one score on each untouched saved test partition"},
+            "files": {"test_calibration.parquet": sha256(stage / "test_calibration.parquet")},
+            "limitations": ["Brier score and log loss summarize probability quality but do not identify a causal source of miscalibration.",
+                            "Individual respondent probabilities are intentionally not persisted."],
         })
         stage.replace(output_dir)
     return json.loads((output_dir / "metadata.json").read_text(encoding="utf-8"))

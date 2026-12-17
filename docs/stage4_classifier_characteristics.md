@@ -20,7 +20,7 @@ The new configurations were specified before this run:
 | Model family | Default configuration | Controlled alternate | What the contrast probes |
 |---|---|---|---|
 | GaussianNB | default variance smoothing | `var_smoothing=1e-7` | Sensitivity to noisy class-conditional variance estimates. |
-| Logistic Regression | L2 regularization, `C=1` | stronger L2, `C=0.1` | Whether coefficient shrinkage materially helps an additive model. |
+| Logistic Regression | L2 regularization, `C=1` | `C=10`, `C=0.1`, and `C=0.01` | Whether either less or substantially more coefficient shrinkage changes an additive model's generalization. |
 | Random Forest | 200 unrestricted trees | 200 trees, `max_depth=6`, `min_samples_leaf=5` | Whether lower-complexity nonlinear rules generalize better than deeper trees. |
 | XGBoost | — | 200 shallow boosted trees | Whether sequential low-order tree effects improve ranking beyond an additive model. |
 
@@ -36,7 +36,9 @@ specificity.
 | GaussianNB | 0.7020 | 0.3551 | 0.5728 |
 | GaussianNB, stronger smoothing | 0.7020 | 0.3551 | 0.5728 |
 | Logistic Regression | 0.7171 | 0.3750 | 0.6647 |
+| Logistic Regression, weaker L2 (`C=10`) | 0.7171 | 0.3750 | 0.6646 |
 | Logistic Regression, stronger L2 | 0.7171 | 0.3749 | 0.6648 |
+| Logistic Regression, much stronger L2 (`C=0.01`) | 0.7165 | 0.3731 | 0.6649 |
 | Random Forest | 0.6587 | 0.3188 | 0.6023 |
 | Random Forest, shallow/regularized | 0.7151 | 0.3793 | 0.6628 |
 | XGBoost, shallow | 0.7149 | 0.3790 | 0.5663 |
@@ -76,15 +78,25 @@ comparison. This is consistent with unrestricted trees being especially variable
 when apparent individual or incremental feature-target signal is weak; it is not
 evidence of a causal data-generating mechanism.
 
-### 2. The additive Logistic Regression signal is robust to this L2 change
+### 2. The additive Logistic Regression signal is robust across a modest L2 range
 
-Changing Logistic Regression from `C=1` to stronger L2 shrinkage (`C=0.1`) has
-essentially no aggregate effect. The default linear/additive model is among the
-strongest configurations, especially for balanced accuracy. This is consistent
-with a setting where broad additive associations explain much of the useful
-signal and the default model is not strongly overfitting. It is not evidence that
-the true data-generating process is linear; a shallow forest has similar ranking
-performance.
+The Logistic Regression sensitivity check spans weaker regularization (`C=10`),
+the default (`C=1`), stronger regularization (`C=0.1`), and much stronger
+regularization (`C=0.01`). Mean saved-test ROC-AUC is effectively unchanged from
+`C=10` through `C=0.1` (0.7171, 0.7171, and 0.7171, respectively), while the
+much stronger setting falls slightly to 0.7165 and reduces average precision to
+0.3731. Thus, the initial null result is not just a one-point comparison: these
+data appear to lie on a broad, stable portion of the regularization curve.
+
+This is plausible because the task formulations use relatively few reviewed
+predictors and have thousands of training respondents per task. The default
+scikit-learn Logistic Regression already applies L2 shrinkage, so its coefficient
+estimates may not be variable enough for more shrinkage to improve ranking.
+Very strong shrinkage instead begins to suppress useful additive effects. The
+result does not mean L2 regularization is generally unhelpful, nor does it prove
+the data-generating process is linear; rather, within this predictor set and
+sample-size regime, `C=1` is already near a performance plateau. A shallow forest
+still has similar ranking performance.
 
 ### 3. GaussianNB's limitation is unlikely to be fixed by this smoothing change
 
@@ -94,6 +106,19 @@ variance estimates are not an obvious explanation for GaussianNB's gap from
 Logistic Regression. Other aspects of its model—most importantly the
 class-conditional independence and Gaussian-shape approximations after the
 shared preprocessing—remain more plausible candidates for investigation.
+
+A saved-test probability-quality check supports a more specific, though still
+non-causal, version of this explanation. GaussianNB and Logistic Regression
+have nearly identical mean Brier scores (0.20818 and 0.20892, respectively),
+but GaussianNB has substantially higher mean log loss (1.81957 versus 0.60531)
+and higher log loss on 98 of 108 tasks. GaussianNB also assigns probabilities
+at or below 0.01 or at or above 0.99 to 61.3% of test respondents on average,
+compared with 0.0014% for Logistic Regression. Thus, the evidence is not that
+GaussianNB is uniformly worse under every proper probability score; rather, its
+independence-based likelihood combination appears to produce many highly
+confident probabilities that are penalized heavily when wrong. This is
+consistent with overconfidence from repeated related evidence, but does not by
+itself establish that feature dependence is its sole cause.
 
 ### 4. XGBoost separates ranking from hard-decision performance
 
@@ -111,6 +136,13 @@ the corresponding inner-CV values were 0.5681 and 0.6599. Thus most of the
 earlier balanced-accuracy gap was a decision-rule/calibration issue, not poor
 case ranking. The tuned XGBoost balanced accuracy is close to shallow RF
 (0.6628) and Logistic Regression (0.6647).
+
+As a descriptive check, selected thresholds were strongly positively associated
+with the saved-test positive-class prevalence across tasks (Spearman
+\(\rho=0.939\)). This pattern was not used to choose any threshold: every
+threshold was selected from training-only out-of-fold probabilities. It is
+nevertheless consistent with the intuitive reason that low-prevalence tasks
+often need a lower cutoff to balance sensitivity and specificity.
 
 ## Task-level meta-feature leads
 
@@ -131,11 +163,15 @@ descriptive associations, not causal effects or formal significance tests.
 | GaussianNB | Mean conditional feature MI given target | +0.534 | [+0.334, +0.663] | GaussianNB's relative ranking deficit is smaller as this descriptor increases. This counterintuitive pattern merits target/release-specific inspection rather than a claim that dependence favors NB. |
 | GaussianNB | Mean pairwise feature MI | +0.415 | [+0.218, +0.551] | The same caution applies: it is an observed conditional association, not evidence that GaussianNB's independence approximation is improved by dependence. |
 
-The remaining descriptors have weaker or less stable associations in these
-contrasts. In particular, the results do not support a universal rule that high
-mutual information or feature dependence selects one tree model. That mixed
-pattern explains why the current eight-descriptor selector does not reliably
-outperform the strongest fixed model.
+Additional intervals that exclude zero occur for XGBoost's mean feature-target
+MI (-0.283, [-0.468, -0.057]) and for GaussianNB's mean feature entropy
+(+0.345, [+0.187, +0.475]), conditional feature-target MI (+0.329,
+[+0.156, +0.432]), and maximum feature-target MI (+0.329, [+0.146,
++0.440]). These results reinforce that the patterns are model-specific. In
+particular, the results do not support a universal rule that high mutual
+information or feature dependence selects one tree model. That mixed pattern
+explains why the current eight-descriptor selector does not reliably outperform
+the strongest fixed model.
 
 The task-level competition remains genuinely diverse: Logistic Regression beats
 GaussianNB on ROC-AUC in 86 of 108 tasks; shallow RF beats Logistic Regression
@@ -183,6 +219,32 @@ winner-label accuracy was 0.4074, and winner-label balanced accuracy was
 selector failed merely because four of the descriptors were redundant noise.
 It is one pre-specified subset comparison, not a data-driven feature search.
 
+### Descriptive selector weights
+
+The selector artifact also records the standardized Logistic Regression
+coefficients from each of the 18 leave-one-release-out fits, along with their
+mean, median, standard deviation, and sign-consistency fraction. These are
+**joint model weights**, conditional on the other seven descriptors, rather than
+independent association estimates. The outer training sets overlap heavily, so
+their apparent consistency is descriptive and should not be treated as a
+confidence interval or hypothesis test.
+
+The most consistent average weights agree with several direct association
+results: the selector assigned shallow RF higher scores with higher feature
+entropy (+0.484) and higher conditional feature MI given target (+0.471), and
+assigned XGBoost lower scores with higher conditional feature MI given target
+(-0.880) and pairwise feature MI (-0.668). GaussianNB received lower scores
+with higher target entropy (-1.190) and feature entropy (-0.859), and higher
+scores with higher class-conditional JS divergence (+1.109). These weights help
+describe how the selector used the descriptors, but the selector's failure to
+beat always selecting Logistic Regression means they are secondary to the
+direct relative-performance association analysis.
+
+The audit-ready coefficient outputs are in
+`data/reproductions/stage4_grouped_all_four_roc_auc_coefficients_csv_20261208/` as
+`selector_outer_fold_coefficients.parquet` and
+`selector_coefficient_summary.parquet` (also exported as CSV).
+
 ## Next analysis required before stronger claims
 
 1. Use complete survey-release `source_group_id` values as outer held-out groups
@@ -213,6 +275,7 @@ The generated result tables are local and excluded from Git:
 - `data/reproductions/stage4_meta_associations_roc_auc_20261205/`
 - `data/reproductions/stage4_rf_ablation_meta_associations_roc_auc_20261205/`
 - `data/reproductions/stage4_grouped_all_four_roc_auc_hypothesis_core_20261205/`
+- `data/reproductions/stage4_grouped_all_four_roc_auc_coefficients_csv_20261208/`
 
 ## Report tables and figures
 

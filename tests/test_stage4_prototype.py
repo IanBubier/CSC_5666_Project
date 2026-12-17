@@ -59,9 +59,22 @@ def test_threshold_selection_is_fold_safe_and_uses_no_saved_test_labels():
     assert test["test_rows"] == len(_task().partition("test")[0])
 
 
+def test_saved_test_calibration_returns_probability_quality_metrics():
+    from survey_ml.benchmarking.core import evaluate_test_calibration
+
+    result = evaluate_test_calibration(_task(), "gaussian_nb", seed=7)
+    assert result["test_rows"] == len(_task().partition("test")[0])
+    assert 0 <= result["positive_prevalence"] <= 1
+    assert result["brier_score"] >= 0
+    assert result["log_loss"] >= 0
+    assert 0 <= result["extreme_probability_rate"] <= 1
+
+
 @pytest.mark.parametrize("classifier", [
     "gaussian_nb_smoothed",
+    "logistic_regression_weak_l2",
     "logistic_regression_strong_l2",
+    "logistic_regression_very_strong_l2",
     "random_forest_shallow",
     "random_forest_depth6",
     "random_forest_leaf5",
@@ -169,6 +182,24 @@ def test_task_examples_and_grouped_evaluation_support_four_candidates():
     assert len(predictions) == len(examples) == 12
     assert set(predictions.selector_prediction).issubset(classifiers)
     assert set(summary["candidate_classifiers"]) == set(classifiers)
+
+
+def test_grouped_evaluation_can_return_standardized_selector_coefficients():
+    rows, descriptors = [], []
+    classifiers = ("gaussian_nb", "logistic_regression", "random_forest_shallow", "xgboost_shallow")
+    for group, winners in {"release_a": classifiers, "release_b": classifiers, "release_c": classifiers}.items():
+        for index, winner in enumerate(winners):
+            dataset_id = f"{group}_{index}"
+            descriptors.append({"dataset_id": dataset_id, "source_group_id": group,
+                                **{name: float(index) for name in META_FEATURE_COLUMNS}})
+            for classifier in classifiers:
+                rows.append({"dataset_id": dataset_id, "source_group_id": group, "classifier": classifier,
+                             "roc_auc": .8 if classifier == winner else .6})
+    examples = build_task_examples(pd.DataFrame(rows), pd.DataFrame(descriptors), classifiers=classifiers)
+    _, _, coefficients = evaluate_by_source_group(examples, classifiers=classifiers, return_coefficients=True)
+    assert len(coefficients) == 3 * len(classifiers) * len(META_FEATURE_COLUMNS)
+    assert set(coefficients.candidate_classifier) == set(classifiers)
+    assert coefficients.standardized_coefficient.notna().all()
 
 
 def test_descriptor_associations_return_group_aware_contrasts():

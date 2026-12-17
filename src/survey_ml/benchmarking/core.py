@@ -8,7 +8,7 @@ from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import average_precision_score, balanced_accuracy_score, roc_auc_score, roc_curve
+from sklearn.metrics import average_precision_score, balanced_accuracy_score, brier_score_loss, log_loss, roc_auc_score, roc_curve
 from sklearn.model_selection import StratifiedGroupKFold, StratifiedKFold
 from sklearn.naive_bayes import GaussianNB
 from sklearn.pipeline import Pipeline
@@ -68,6 +68,16 @@ def _estimator(name: str, X: pd.DataFrame, feature_types: dict[str, str], seed: 
         return Pipeline([
             ("preprocess", _preprocessor(X, feature_types, scale=True)),
             ("model", LogisticRegression(C=0.1, random_state=seed, max_iter=1000, class_weight="balanced")),
+        ])
+    if name == "logistic_regression_weak_l2":
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=True)),
+            ("model", LogisticRegression(C=10.0, random_state=seed, max_iter=1000, class_weight="balanced")),
+        ])
+    if name == "logistic_regression_very_strong_l2":
+        return Pipeline([
+            ("preprocess", _preprocessor(X, feature_types, scale=True)),
+            ("model", LogisticRegression(C=0.01, random_state=seed, max_iter=1000, class_weight="balanced")),
         ])
     if name == "random_forest_shallow":
         return Pipeline([
@@ -207,6 +217,32 @@ def evaluate_test(task, classifier: str, *, seed: int = 42) -> dict:
     estimator.fit(X_train, y_train)
     return {"dataset_id": task.dataset_id, "classifier": classifier, "test_rows": len(X_test),
             **_binary_metrics(estimator, X_test, y_test)}
+
+
+def evaluate_test_calibration(task, classifier: str, *, seed: int = 42) -> dict:
+    """Evaluate probability quality on the untouched saved test partition.
+
+    Individual respondent probabilities are intentionally not returned or saved.
+    Brier score and log loss are proper scoring rules; lower values are better.
+    """
+    X_train, y_train = task.partition("train")
+    X_test, y_test = task.partition("test")
+    _require_binary(y_train)
+    _require_binary(y_test)
+    estimator = _estimator(classifier, X_train, task.feature_types, seed)
+    estimator.fit(X_train, y_train)
+    probabilities = estimator.predict_proba(X_test)[:, 1]
+    positive = estimator.classes_[1]
+    binary_target = y_test.eq(positive).to_numpy(dtype=int)
+    return {
+        "dataset_id": task.dataset_id,
+        "classifier": classifier,
+        "test_rows": len(X_test),
+        "positive_prevalence": float(binary_target.mean()),
+        "brier_score": brier_score_loss(binary_target, probabilities),
+        "log_loss": log_loss(binary_target, probabilities, labels=[0, 1]),
+        "extreme_probability_rate": float(((probabilities <= 0.01) | (probabilities >= 0.99)).mean()),
+    }
 
 
 def _balanced_accuracy_threshold(y, probabilities, positive_label):

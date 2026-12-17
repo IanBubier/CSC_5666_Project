@@ -69,12 +69,19 @@ def main(argv: list[str] | None = None) -> int:
     extra_benchmark = commands.add_parser("benchmark-classifier", help="Benchmark one additional classifier over a task collection")
     extra_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
     extra_benchmark.add_argument("--output-dir", type=Path, required=True)
-    extra_benchmark.add_argument("--classifier", choices=("logistic_regression", "logistic_regression_strong_l2",
+    extra_benchmark.add_argument("--classifier", choices=("logistic_regression", "logistic_regression_weak_l2",
+                                                            "logistic_regression_strong_l2", "logistic_regression_very_strong_l2",
                                                             "gaussian_nb_smoothed", "random_forest_shallow", "random_forest_depth6",
                                                             "random_forest_leaf5",
                                                             "xgboost_shallow"), required=True)
     extra_benchmark.add_argument("--folds", type=int, default=5)
     extra_benchmark.add_argument("--seed", type=int, default=42)
+    calibration = commands.add_parser("evaluate-calibration", help="Evaluate saved-test probability quality for pre-specified classifiers")
+    calibration.add_argument("--task-collection-dir", type=Path, required=True)
+    calibration.add_argument("--output-dir", type=Path, required=True)
+    calibration.add_argument("--classifier", choices=("gaussian_nb", "logistic_regression", "random_forest_shallow", "xgboost_shallow"),
+                             action="append", required=True)
+    calibration.add_argument("--seed", type=int, default=42)
     threshold_benchmark = commands.add_parser("benchmark-threshold", help="Evaluate fold-safe probability threshold selection for one classifier")
     threshold_benchmark.add_argument("--task-collection-dir", type=Path, required=True)
     threshold_benchmark.add_argument("--output-dir", type=Path, required=True)
@@ -165,6 +172,15 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         except (ValueError, OSError, KeyError) as exc:
             LOGGER.error("Additional classifier benchmark: %s", exc)
+            return 2
+    if args.command == "evaluate-calibration":
+        from survey_ml.benchmarking.runner import run_calibration_collection
+        try:
+            print(json.dumps(run_calibration_collection(args.task_collection_dir, args.output_dir,
+                                                        classifiers=tuple(args.classifier), seed=args.seed), indent=2))
+            return 0
+        except (ValueError, ConfigurationError) as exc:
+            LOGGER.error("Calibration evaluation: %s", exc)
             return 2
     if args.command == "benchmark-threshold":
         from survey_ml.benchmarking.runner import run_threshold_collection
